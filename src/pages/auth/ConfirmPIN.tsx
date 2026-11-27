@@ -1,3 +1,4 @@
+import { api } from '../../services/api'
 import {
     useEffect,
     useRef,
@@ -386,6 +387,9 @@ import {
     
         const confirmed =
           confirmTransactionPin(enteredPin)
+        if (confirmed) {
+          api.setPin(enteredPin).catch(() => {});
+        }
     
         /*
           =========================================================

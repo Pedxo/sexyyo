@@ -573,7 +573,10 @@ function SignInPage() {
                   text-[14px]
                   font-medium
                   shadow-sm
+                  cursor-pointer
+                  hover:bg-gray-50
                 "
+                onClick={() => navigate('/create-account')}
               >
                 <img src={EmailIcon} alt="email"/>
 
