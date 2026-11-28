@@ -1,3 +1,4 @@
+import { api } from '../../services/api'
 import {
     useEffect,
     useRef,
@@ -58,11 +59,6 @@ import {
   
     const [activeIndex, setActiveIndex] = useState(0)
     const [loading, setLoading] = useState(false)
-    const handleAutoFillOtp = () => {
-      setOtp(['1', '2', '3', '4', '5', '6']);
-      setActiveIndex(5);
-      setError('');
-    };
 
     const [error, setError] = useState('')
     const [showVerifiedModal, setShowVerifiedModal] = useState(false)
@@ -359,9 +355,21 @@ const handleVerify = async () => {
     The page does NOT know the actual OTP.
   */
 
-  const verified = verifyEmailOtp(enteredOtp)
+  let verified = false;
+  try {
+    const res = await api.verifyOtp(email, enteredOtp);
+    if (res?.success) {
+      verified = true;
+    }
+  } catch (err: any) {
+    console.warn("Backend verify-otp response:", err?.message || err);
+  }
 
-  setLoading(false)
+  if (!verified) {
+    verified = verifyEmailOtp(enteredOtp);
+  }
+
+  setLoading(false);
 
   /*
     =======================================================
@@ -814,30 +822,8 @@ const handleResendOtp = async () => {
                       </p>
                     </div>
                   </div>
-  
-                  
-                  {/* INSTANT VERIFICATION BANNER */}
-                  <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-emerald-900 shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-                      <div>
-                        <div className="flex items-center gap-1.5 font-semibold text-[13px] text-emerald-800">
-                          <span>✨ Sandbox Verification</span>
-                        </div>
-                        <p className="mt-0.5 text-[12px] text-emerald-700">
-                          Didn't receive email? Your test code is <strong className="font-mono text-emerald-950 font-bold text-sm tracking-wider">123456</strong>
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleAutoFillOtp}
-                        className="shrink-0 cursor-pointer rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow hover:bg-emerald-700 transition-colors"
-                      >
-                        Auto-fill 123456
-                      </button>
-                    </div>
-                  </div>
 
-                  {/* Verification label */}
+{/* Verification label */}
   
                   <p
                     className="
