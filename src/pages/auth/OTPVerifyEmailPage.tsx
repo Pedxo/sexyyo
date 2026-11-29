@@ -370,10 +370,6 @@ const handleVerify = async () => {
     verifyError = err?.message || 'Invalid or expired verification code.'
   }
 
-  if (!verified) {
-    verified = verifyEmailOtp(enteredOtp);
-  }
-
   setLoading(false);
 
   if (!verified) {
