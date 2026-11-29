@@ -593,8 +593,10 @@ DASHBOARD CURRENCIES
 export const dashboardCurrencies:
   CurrencyCode[] = [
   'NGN',
-  'USD',
   'GBP',
+  'EUR',
+  'USDT',
+  'USDC',
 ]
 
 /*
@@ -820,7 +822,11 @@ export const currencySelectorOptions:
   CurrencySelectorOption[] = [
     ...fiatCurrencySelectorOptions,
     ...cryptoCurrencySelectorOptions,
-  ].sort(
+  ]
+    .filter((option) =>
+      dashboardCurrencies.includes(option.currencyCode),
+    )
+    .sort(
     (first, second) => {
       /*
         Keep fiat currencies first and crypto after them.
@@ -835,8 +841,9 @@ export const currencySelectorOptions:
           : -1
       }
 
-      return first.currencyCode.localeCompare(
-        second.currencyCode,
+      return (
+        dashboardCurrencies.indexOf(first.currencyCode) -
+        dashboardCurrencies.indexOf(second.currencyCode)
       )
     },
   )

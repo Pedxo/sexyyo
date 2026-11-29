@@ -25,23 +25,13 @@ interface WalletCardData {
 
 const WALLETS_DATA: WalletCardData[] = [
   {
-    currency: 'USD',
-    name: 'US Dollar Wallet',
-    symbol: '$',
-    flag: '🇺🇸',
-    accountNumber: '9920184712',
-    bankName: 'Lead Bank',
-    routingOrSort: 'Routing: 101000187',
-    defaultBalance: 12480.32,
-  },
-  {
     currency: 'NGN',
     name: 'Nigerian Naira Wallet',
     symbol: '₦',
     flag: '🇳🇬',
     accountNumber: '8821049182',
-    bankName: 'Providus Bank',
-    routingOrSort: 'NUBAN Code: 101',
+    bankName: 'Moniepoint Microfinance',
+    routingOrSort: 'Naira bank transfer',
     defaultBalance: 4620500.55,
   },
   {
@@ -50,8 +40,8 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '£',
     flag: '🇬🇧',
     accountNumber: '44819028',
-    bankName: 'Barclays Bank UK',
-    routingOrSort: 'Sort Code: 20-04-15',
+    bankName: 'Clear Junction Limited',
+    routingOrSort: 'Sort Code: 041307',
     defaultBalance: 520.0,
   },
   {
@@ -59,9 +49,9 @@ const WALLETS_DATA: WalletCardData[] = [
     name: 'Euro Wallet',
     symbol: '€',
     flag: '🇪🇺',
-    accountNumber: 'FR76 3000 4000 1234 5678 901',
-    bankName: 'BNP Paribas',
-    routingOrSort: 'BIC / SWIFT: BNPAFR2X',
+    accountNumber: 'GB92CLJU04130742498509',
+    bankName: 'Clear Junction Limited',
+    routingOrSort: 'BIC / SWIFT: CLJUGB21XXX',
     defaultBalance: 310.0,
   },
   {
@@ -70,9 +60,9 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '₮',
     flag: '🪙',
     isCrypto: true,
-    accountNumber: '7xKXtg...9yWz',
-    bankName: 'Solana SPL Rail',
-    routingOrSort: 'Contract: Es9vMFrz... (USDT)',
+    accountNumber: 'Not available yet',
+    bankName: 'Stablecoin',
+    routingOrSort: 'Address coming soon',
     defaultBalance: 8450.0,
   },
   {
@@ -81,9 +71,9 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '◎',
     flag: '🪙',
     isCrypto: true,
-    accountNumber: 'EPjFWd...YxLp',
-    bankName: 'Solana / Ethereum Rail',
-    routingOrSort: 'Contract: EPjFWdd5... (USDC)',
+    accountNumber: '0xE2705e201A70C1f2aa1F655591d5E210898b2748',
+    bankName: 'BEP20 / Solana',
+    routingOrSort: 'Network: BEP20',
     defaultBalance: 1500.0,
   },
 ]
@@ -146,14 +136,14 @@ export default function WalletsPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => openDeposit('USD')}
+            onClick={() => openDeposit('NGN')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#1CA045] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#005F21] transition"
           >
             <ArrowDownLeft size={14} />
             <span>Fund Wallet</span>
           </button>
           <button
-            onClick={() => openTransfer('USD')}
+            onClick={() => openTransfer('NGN')}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E6E2] bg-white px-4 py-2 text-xs font-semibold text-[#080C09] hover:bg-[#F5F6F3] transition"
           >
             <ArrowLeftRight size={14} />

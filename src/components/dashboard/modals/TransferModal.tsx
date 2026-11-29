@@ -20,7 +20,6 @@ interface TransferModalProps {
 
 const WALLET_CONFIG = [
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬', defaultBalance: 4620500.55 },
-  { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸', defaultBalance: 12480.32 },
   { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧', defaultBalance: 520.0 },
   { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺', defaultBalance: 310.0 },
   { code: 'USDT', name: 'Tether (USDT)', symbol: '₮', flag: '🪙', defaultBalance: 8450.0 },

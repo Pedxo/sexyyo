@@ -60,7 +60,7 @@ const CRYPTO_NETWORKS = [
 export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawModalProps) {
   const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
   const [method, setMethod] = useState<'bank' | 'crypto'>('bank')
-  const [currency, setCurrency] = useState('USD')
+  const [currency, setCurrency] = useState('NGN')
   const [bankName, setBankName] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
   const [accountName, setAccountName] = useState('')
@@ -94,9 +94,9 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
       }
     } else {
       if (currency === 'USDT' || currency === 'USDC') {
-        setCurrency('USD')
+        setCurrency('NGN')
       }
-      const banks = BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.USD
+      const banks = BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.NGN
       setBankName(banks[0])
     }
   }, [method, currency])
@@ -400,7 +400,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                   Source Wallet
                 </label>
                 <div className="grid grid-cols-4 gap-2">
-                  {(method === 'crypto' ? ['USDT', 'USDC'] : ['USD', 'NGN', 'GBP', 'EUR']).map((cur) => (
+                  {(method === 'crypto' ? ['USDT', 'USDC'] : ['NGN', 'GBP', 'EUR']).map((cur) => (
                     <button
                       key={cur}
                       type="button"
@@ -436,7 +436,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                         onChange={(e) => setBankName(e.target.value)}
                         className="w-full appearance-none rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-medium text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
                       >
-                        {(BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.USD).map((b) => (
+                        {(BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.NGN).map((b) => (
                           <option key={b} value={b}>
                             {b}
                           </option>

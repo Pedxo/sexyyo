@@ -40,7 +40,7 @@ export default function SettingsPage() {
 
   const [biometricsEnabled, setBiometricsEnabled] = useState(true)
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true)
-  const [defaultCurrency, setDefaultCurrency] = useState('USD')
+  const [defaultCurrency, setDefaultCurrency] = useState('NGN')
 
   const handleUpdatePin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -275,9 +275,9 @@ export default function SettingsPage() {
               onChange={(e) => setDefaultCurrency(e.target.value)}
               className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-semibold text-[#080C09] outline-none"
             >
-              <option value="USD">🇺🇸 US Dollar (USD)</option>
               <option value="NGN">🇳🇬 Nigerian Naira (NGN)</option>
               <option value="GBP">🇬🇧 British Pound (GBP)</option>
+              <option value="EUR">🇪🇺 Euro (EUR)</option>
               <option value="USDT">🪙 Tether (USDT)</option>
               <option value="USDC">🪙 USD Coin (USDC)</option>
             </select>
