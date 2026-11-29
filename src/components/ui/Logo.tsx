@@ -1,5 +1,4 @@
-import logoIcon from '../../assets/icons/logo.svg'//main logo green
-import onboardingLogo from "../../assets/icons/logo_onboard1.png"; //use on the onboardingImage
+import logoIcon from '../../assets/icons/pedxo-logo.jpg'
 
 interface LogoProps {
   light?: boolean
@@ -33,12 +32,14 @@ function Logo({
       `}
     >
       <img
-        src={onboarding ? onboardingLogo : logoIcon}
+        src={logoIcon}
         alt="Pedxo Pay"
         className={`
           shrink-0
+          rounded-full
+          object-cover
           ${iconSizes[size]}
-          ${onboarding ? 'onboarding-logo object-contain' : ''}
+          ${onboarding ? 'onboarding-logo' : ''}
         `}
       />
 
