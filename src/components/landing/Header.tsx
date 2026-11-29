@@ -71,7 +71,7 @@ function Header() {
             Sign in
           </Link>
 
-          <Link to="/onboarding/step-1">
+          <Link to="/create-account">
             <Button className="rounded-full px-5 py-2.5 text-[10px]">
               Create account
             </Button>
@@ -136,7 +136,7 @@ function Header() {
                 </Button>
               </Link>
 
-              <Link to="/onboarding/step-1">
+              <Link to="/create-account">
                 <Button
                   className="w-full"
                   onClick={() => setMobileOpen(false)}

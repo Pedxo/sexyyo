@@ -39,15 +39,16 @@ function CreateAccountPage({
     (state) => state.createAccount,
   )
   
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [transactionPin, setTransactionPin] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false)
-
-
 
   /*
     =========================================================
@@ -55,27 +56,36 @@ function CreateAccountPage({
     =========================================================
   */
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
       setError('')
     
+      if (!firstName.trim()) {
+        setError('Please enter your first name.')
+        return
+      }
+
+      if (!lastName.trim()) {
+        setError('Please enter your last name.')
+        return
+      }
+
       if (!email.trim()) {
-        setError(
-          'Enter your email to continue.',
-        )
+        setError('Enter your email to continue.')
         return
       }
     
       if (!password.trim()) {
-        setError(
-          'Enter your password to continue.',
-        )
+        setError('Enter your password to continue.')
         return
       }
     
       if (password.length < 8) {
-        setError(
-          'Your password must be at least 8 characters.',
-        )
+        setError('Your password must be at least 8 characters.')
+        return
+      }
+
+      if (!transactionPin.trim() || transactionPin.trim().length !== 6) {
+        setError('Enter a 6-digit transaction PIN for wallet security.')
         return
       }
     
@@ -86,31 +96,40 @@ function CreateAccountPage({
         return
       }
     
-      /*
-        ---------------------------------------------------------
-        VALIDATION PASSED
-        ---------------------------------------------------------
-    
-        Store the account in Zustand.
-    
-        The UI still opens the same VerifyEmail modal.
-      */
-    
+      setLoading(true)
+
       try {
-        api.register({
-          email: email.trim(),
+        const res = await api.register({
+          email: email.trim().toLowerCase(),
           password,
-          first_name: 'Clarissa',
-          last_name: 'Adeleke',
-          transaction_pin: '123456',
-        }).catch(() => {});
-      } catch (_) {}
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
+          transaction_pin: transactionPin.trim(),
+        })
+        if (res?.token) {
+          api.setToken(res.token)
+        }
+      } catch (err: any) {
+        console.warn('Registration response:', err?.message || err)
+        if (err?.message && !err.message.includes('already exists')) {
+          setError(err.message)
+          setLoading(false)
+          return
+        }
+      }
+
+      try {
+        await api.sendOtp(email.trim().toLowerCase())
+      } catch (err: any) {
+        console.warn('Send OTP attempt:', err?.message || err)
+      }
 
       createAccount(
         email.trim(),
         password,
       )
     
+      setLoading(false)
       setShowVerifyModal(true)
     }
   
@@ -383,7 +402,29 @@ function CreateAccountPage({
               </button>
             </div>
 
-            <div className="mt-6 space-y-5">
+            <div className="mt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <AuthInput
+                  label="First name"
+                  type="text"
+                  value={firstName}
+                  onChange={(event) =>
+                    setFirstName(event.target.value)
+                  }
+                  placeholder="e.g. John"
+                />
+
+                <AuthInput
+                  label="Last name"
+                  type="text"
+                  value={lastName}
+                  onChange={(event) =>
+                    setLastName(event.target.value)
+                  }
+                  placeholder="e.g. Doe"
+                />
+              </div>
+
               <AuthInput
                 label="Email address"
                 type="email"
@@ -392,12 +433,24 @@ function CreateAccountPage({
                   setEmail(event.target.value)
                 }
                 placeholder="you@company.com"
-                helperText="We'll send a verification link."
+                helperText="We'll send a verification code."
               />
 
               <PasswordInput
                 value={password}
                 onChange={setPassword}
+              />
+
+              <AuthInput
+                label="6-Digit Transaction PIN"
+                type="password"
+                maxLength={6}
+                value={transactionPin}
+                onChange={(event) =>
+                  setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                }
+                placeholder="••••••"
+                helperText="6 numbers used to authorize payments & transfers."
               />
 
               {/* Terms */}
@@ -652,7 +705,31 @@ function CreateAccountPage({
 
         {/* Form */}
 
-        <div className="mt-5 space-y-5">
+        <div className="mt-5 space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <AuthInput
+              label="First name"
+              type="text"
+              value={firstName}
+              onChange={(event) =>
+                setFirstName(event.target.value)
+              }
+              placeholder="First name"
+              className="text-[11px]"
+            />
+
+            <AuthInput
+              label="Last name"
+              type="text"
+              value={lastName}
+              onChange={(event) =>
+                setLastName(event.target.value)
+              }
+              placeholder="Last name"
+              className="text-[11px]"
+            />
+          </div>
+
           <AuthInput
             label="Email address"
             type="email"
@@ -661,13 +738,26 @@ function CreateAccountPage({
               setEmail(event.target.value)
             }
             placeholder="you@company.com"
-            helperText="We'll send a verification link."
+            helperText="We'll send a verification code."
             className="text-[11px]"
           />
 
           <PasswordInput
             value={password}
             onChange={setPassword}
+          />
+
+          <AuthInput
+            label="6-Digit Transaction PIN"
+            type="password"
+            maxLength={6}
+            value={transactionPin}
+            onChange={(event) =>
+              setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+            }
+            placeholder="••••••"
+            helperText="6 numbers for transactions."
+            className="text-[11px]"
           />
 
           {/* Terms */}

@@ -23,17 +23,22 @@ import WalletsPage from '../pages/dashboard/WalletsPage'
 import PayoutsPage from '../pages/dashboard/PayoutsPage'
 import SettingsPage from '../pages/dashboard/SettingsPage'
 
+import ProtectedRoute from '../components/auth/ProtectedRoute'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 
 const router =
   createBrowserRouter([
     {
       path: '/',
-      element: <Navigate to="/sign-in" replace />,
+      Component: LandingPage,
     },
     {
       path: '/landing',
-      Component: LandingPage,
+      element: <Navigate to="/" replace />,
+    },
+    {
+      path: '/sign-up',
+      element: <Navigate to="/create-account" replace />,
     },
 
     {
@@ -121,38 +126,39 @@ const router =
 
     /*
       =========================================================
-      DASHBOARD
+      DASHBOARD (Protected Route)
       =========================================================
     */
 
     {
       path: '/dashboard',
-      Component: DashboardLayout,
-
+      Component: ProtectedRoute,
       children: [
         {
-          index: true,
-          Component: DashboardPage,
-        },
-
-        {
-          path: 'wallets',
-          Component: WalletsPage,
-        },
-
-        {
-          path: 'transactions',
-          Component: TransactionsPage,
-        },
-
-        {
-          path: 'payouts',
-          Component: PayoutsPage,
-        },
-
-        {
-          path: 'settings',
-          Component: SettingsPage,
+          path: '',
+          Component: DashboardLayout,
+          children: [
+            {
+              index: true,
+              Component: DashboardPage,
+            },
+            {
+              path: 'wallets',
+              Component: WalletsPage,
+            },
+            {
+              path: 'transactions',
+              Component: TransactionsPage,
+            },
+            {
+              path: 'payouts',
+              Component: PayoutsPage,
+            },
+            {
+              path: 'settings',
+              Component: SettingsPage,
+            },
+          ],
         },
       ],
     },

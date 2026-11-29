@@ -1,6 +1,8 @@
-import { NavLink } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
+import { LogOut } from 'lucide-react'
 
 import Logo from '../ui/Logo'
+import { api } from '../../services/api'
 
 import DashboardIcon, {
   type IconName,
@@ -58,6 +60,13 @@ function DashboardSidebar({
   mobileOpen = false,
   onClose,
 }: DashboardSidebarProps) {
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    api.logout()
+    if (onClose) onClose()
+    navigate('/sign-in')
+  }
   /*
   =========================================================
   SHARED SIDEBAR CONTENT
@@ -147,6 +156,30 @@ function DashboardSidebar({
               )}
             </NavLink>
           ))}
+        </div>
+
+        <div className="pt-4">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="
+              flex
+              h-[45px]
+              w-full
+              items-center
+              gap-3
+              rounded-full
+              px-4
+              text-left
+              text-[14px]
+              text-red-600
+              transition-colors
+              hover:bg-red-50
+            "
+          >
+            <LogOut size={18} strokeWidth={1.6} />
+            <span className="font-medium">Logout</span>
+          </button>
         </div>
       </nav>
 

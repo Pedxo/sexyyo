@@ -1,6 +1,9 @@
+import { useNavigate } from 'react-router'
+import { LogOut } from 'lucide-react'
 import DashboardIcon from './DashboardIcon'
 import DashboardSearch from './DashboardSearch'
 import CurrencySelector from './CurrencySelector'
+import { api } from '../../services/api'
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void
@@ -9,6 +12,12 @@ interface DashboardHeaderProps {
 function DashboardHeader({
   onMenuClick,
 }: DashboardHeaderProps) {
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    api.logout()
+    navigate('/sign-in')
+  }
   return (
     <header
       className="
@@ -142,6 +151,35 @@ function DashboardHeader({
           >
             CA
           </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Logout"
+            className="
+              flex
+              md:h-10
+              md:w-auto
+              h-8
+              items-center
+              justify-center
+              gap-1.5
+              rounded-full
+              border
+              border-red-200
+              bg-red-50/60
+              px-3
+              text-[12px]
+              font-medium
+              text-red-600
+              hover:bg-red-100
+              transition-colors
+            "
+            aria-label="Logout"
+          >
+            <LogOut size={14} />
+            <span className="hidden md:inline">Logout</span>
+          </button>
         </div>
       </div>
 

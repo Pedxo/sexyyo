@@ -51,7 +51,7 @@ function CTASection(){
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Link to="/sign-up">
+          <Link to="/create-account">
             <Button
               variant="secondary"
               className="rounded-[10px] border-0 px-5 py-3"

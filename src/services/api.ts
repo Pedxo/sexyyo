@@ -68,36 +68,9 @@ class ApiService {
     return this.token;
   }
 
-  async ensureToken(): Promise<string> {
-    if (this.token) return this.token;
-    const stored = localStorage.getItem("pedxo_auth_token");
-    if (stored) {
-      this.token = stored;
-      return stored;
-    }
-
-    // Auto-login or register demo test user so direct route testing works out of the box
-    try {
-      const loginRes = await this.login({
-        email: "demo@pedxo.com",
-        password: "Password123!",
-      });
-      return loginRes.token;
-    } catch {
-      try {
-        const regRes = await this.register({
-          email: "demo@pedxo.com",
-          password: "Password123!",
-          first_name: "Clarissa",
-          last_name: "Adeleke",
-          transaction_pin: "123456",
-        });
-        return regRes.token;
-      } catch (err: any) {
-        console.warn("Auto-token generation failed:", err);
-        return "";
-      }
-    }
+  logout() {
+    this.token = null;
+    localStorage.removeItem("pedxo_auth_token");
   }
 
   private async request<T>(
@@ -106,11 +79,7 @@ class ApiService {
   ): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
     
-    // If route requires auth and we don't have token, attempt auto-auth
-    let token = this.getToken();
-    if (!token && !endpoint.includes("/sexyyo/auth/login") && !endpoint.includes("/sexyyo/auth/register")) {
-      token = await this.ensureToken();
-    }
+    const token = this.getToken();
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -187,6 +156,18 @@ class ApiService {
       {
         method: "POST",
         body: JSON.stringify({ pin }),
+      }
+    );
+  }
+
+  async sendOtp(
+    email: string
+  ): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>(
+      "/sexyyo/auth/send-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
       }
     );
   }
