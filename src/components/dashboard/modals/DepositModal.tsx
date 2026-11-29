@@ -32,6 +32,7 @@ interface CurrencyItem {
 
 const CURRENCIES: CurrencyItem[] = [
   { code: 'NGN', name: 'Nigerian Naira', flagOrIcon: '🇳🇬', status: 'active', isCrypto: false },
+  { code: 'USD', name: 'US Dollar', flagOrIcon: '🇺🇸', status: 'active', isCrypto: false },
   { code: 'GBP', name: 'British Pound', flagOrIcon: '🇬🇧', status: 'active', isCrypto: false },
   { code: 'EUR', name: 'Euro', flagOrIcon: '🇪🇺', status: 'active', isCrypto: false },
   { code: 'USDT', name: 'Tether', flagOrIcon: '🪙', status: 'active', isCrypto: true },
@@ -74,6 +75,7 @@ interface FiatAccountDetails {
   accountHolder: string
   accountNumber: string
   bankName: string
+  routingNumber?: string
   iban?: string
   sortCode?: string
   swiftCode?: string
@@ -91,6 +93,13 @@ const CLEAR_JUNCTION_DETAILS: FiatAccountDetails = {
 }
 
 const FIAT_ACCOUNTS: Record<string, FiatAccountDetails> = {
+  USD: {
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '210328641937',
+    bankName: 'Lead Bank',
+    routingNumber: '101019644',
+    bankAddress: '1801 Main St., Kansas City, MO 64108',
+  },
   NGN: {
     accountHolder: 'Victor Chukwuma',
     accountNumber: '6994897832',
@@ -445,7 +454,7 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
                 </div>
               </>
             ) : (
-              /* FIAT WORKFLOW (NGN, GBP, EUR) */
+              /* FIAT WORKFLOW (NGN, USD, GBP, EUR) */
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl border border-gray-100 bg-[#F5F6F3] p-4 text-xs space-y-2.5">
                   {fiatDetails && (
@@ -454,6 +463,7 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
                         ['Account holder', fiatDetails.accountHolder],
                         ['Account number', fiatDetails.accountNumber],
                         ['Bank name', fiatDetails.bankName],
+                        ['ACH / Wire routing', fiatDetails.routingNumber],
                         ['IBAN', fiatDetails.iban],
                         ['Sort code', fiatDetails.sortCode],
                         ['Swift code', fiatDetails.swiftCode],

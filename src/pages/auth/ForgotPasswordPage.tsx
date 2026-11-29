@@ -346,7 +346,7 @@ function ForgotPasswordPage({
                     type="button"
                     className="
                       flex
-                      h-[44px]
+                      min-h-[44px]
                       w-full
                       items-center
                       justify-center
@@ -519,7 +519,7 @@ function ForgotPasswordPage({
             <div
               className="
                 mt-8
-                rounded-full
+                rounded-3xl
                 border
                 border-pedxo-border
                 bg-[#f7f9f7]
@@ -530,27 +530,29 @@ function ForgotPasswordPage({
                 type="button"
                 className="
                   flex
-                  h-[44px]
+                  min-h-[44px]
                   w-full
                   items-center
                   justify-center
-                  gap-1.5
-                  rounded-full
+                  gap-2
+                  rounded-3xl
                   bg-white
-                  px-2
+                  px-3
+                  py-2
+                  text-center
                   text-[12px]
                   font-medium
+                  leading-snug
                   shadow-sm
-                  whitespace-nowrap
                 "
               >
                 <img
                   src={EmailIcon}
                   alt=""
-                  className="h-3 w-3"
+                  className="h-3 w-3 shrink-0"
                 />
 
-                <span>
+                <span className="min-w-0 break-words">
                   Enter your pedxo account Email address
                 </span>
               </button>

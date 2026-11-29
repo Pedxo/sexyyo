@@ -400,7 +400,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                   Source Wallet
                 </label>
                 <div className="grid grid-cols-4 gap-2">
-                  {(method === 'crypto' ? ['USDT', 'USDC'] : ['NGN', 'GBP', 'EUR']).map((cur) => (
+                  {(method === 'crypto' ? ['USDT', 'USDC'] : ['NGN', 'USD', 'GBP', 'EUR']).map((cur) => (
                     <button
                       key={cur}
                       type="button"

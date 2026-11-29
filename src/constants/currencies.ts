@@ -356,11 +356,9 @@ existing CountryFlag component can render a real country
 flag. EUR itself is multinational.
 */
 
-if (countries.DE) {
-  currencyCountryMap.EUR = {
-    countryCode: 'DE',
-    countryName: countries.DE.name,
-  }
+currencyCountryMap.EUR = {
+  countryCode: 'EU',
+  countryName: 'European Union',
 }
 
 /*
@@ -593,6 +591,7 @@ DASHBOARD CURRENCIES
 export const dashboardCurrencies:
   CurrencyCode[] = [
   'NGN',
+  'USD',
   'GBP',
   'EUR',
   'USDT',

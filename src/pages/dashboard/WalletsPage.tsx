@@ -42,6 +42,19 @@ const WALLETS_DATA: WalletCardData[] = [
     details: [],
   },
   {
+    currency: 'USD',
+    name: 'US Dollar Wallet',
+    symbol: '$',
+    flag: '🇺🇸',
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '210328641937',
+    bankName: 'Lead Bank',
+    details: [
+      ['ACH / Wire routing', '101019644'],
+      ['Bank address', '1801 Main St., Kansas City, MO 64108'],
+    ],
+  },
+  {
     currency: 'GBP',
     name: 'British Pound Wallet',
     symbol: '£',
