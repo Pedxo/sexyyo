@@ -17,52 +17,49 @@ interface WalletCardData {
   symbol: string
   flag: string
   isCrypto?: boolean
+  accountHolder?: string
   accountNumber: string
   bankName: string
-  routingOrSort: string
-  defaultBalance: number
+  details: [string, string][]
 }
 
+const CLEAR_JUNCTION_DETAILS: [string, string][] = [
+  ['IBAN', 'GB92CLJU04130742498509'],
+  ['Sort code', '041307'],
+  ['Swift code', 'CLJUGB21XXX'],
+  ['Bank address', '4th Floor Imperial House, 15 Kingsway, London, United Kingdom, WC2B 6UN'],
+]
+
 const WALLETS_DATA: WalletCardData[] = [
-  {
-    currency: 'USD',
-    name: 'US Dollar Wallet',
-    symbol: '$',
-    flag: '🇺🇸',
-    accountNumber: '9920184712',
-    bankName: 'Lead Bank',
-    routingOrSort: 'Routing: 101000187',
-    defaultBalance: 12480.32,
-  },
   {
     currency: 'NGN',
     name: 'Nigerian Naira Wallet',
     symbol: '₦',
     flag: '🇳🇬',
-    accountNumber: '8821049182',
-    bankName: 'Providus Bank',
-    routingOrSort: 'NUBAN Code: 101',
-    defaultBalance: 4620500.55,
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '6994897832',
+    bankName: 'Moniepoint Microfinance',
+    details: [],
   },
   {
     currency: 'GBP',
     name: 'British Pound Wallet',
     symbol: '£',
     flag: '🇬🇧',
-    accountNumber: '44819028',
-    bankName: 'Barclays Bank UK',
-    routingOrSort: 'Sort Code: 20-04-15',
-    defaultBalance: 520.0,
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '42498509',
+    bankName: 'Clear Junction Limited',
+    details: CLEAR_JUNCTION_DETAILS,
   },
   {
     currency: 'EUR',
     name: 'Euro Wallet',
     symbol: '€',
     flag: '🇪🇺',
-    accountNumber: 'FR76 3000 4000 1234 5678 901',
-    bankName: 'BNP Paribas',
-    routingOrSort: 'BIC / SWIFT: BNPAFR2X',
-    defaultBalance: 310.0,
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '42498509',
+    bankName: 'Clear Junction Limited',
+    details: CLEAR_JUNCTION_DETAILS,
   },
   {
     currency: 'USDT',
@@ -70,10 +67,9 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '₮',
     flag: '🪙',
     isCrypto: true,
-    accountNumber: '7xKXtg...9yWz',
-    bankName: 'Solana SPL Rail',
-    routingOrSort: 'Contract: Es9vMFrz... (USDT)',
-    defaultBalance: 8450.0,
+    accountNumber: 'Not available yet',
+    bankName: 'Stablecoin',
+    details: [],
   },
   {
     currency: 'USDC',
@@ -81,10 +77,12 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '◎',
     flag: '🪙',
     isCrypto: true,
-    accountNumber: 'EPjFWd...YxLp',
-    bankName: 'Solana / Ethereum Rail',
-    routingOrSort: 'Contract: EPjFWdd5... (USDC)',
-    defaultBalance: 1500.0,
+    accountNumber: '0xE2705e201A70C1f2aa1F655591d5E210898b2748',
+    bankName: 'BEP20 / Solana',
+    details: [
+      ['BEP20', '0xE2705e201A70C1f2aa1F655591d5E210898b2748'],
+      ['Solana', '4KB2srmHu2neAA6QxvAjb5wbHdU5NAVUo2VfuAB8gn4d'],
+    ],
   },
 ]
 
@@ -146,14 +144,14 @@ export default function WalletsPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => openDeposit('USD')}
+            onClick={() => openDeposit('NGN')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#1CA045] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#005F21] transition"
           >
             <ArrowDownLeft size={14} />
             <span>Fund Wallet</span>
           </button>
           <button
-            onClick={() => openTransfer('USD')}
+            onClick={() => openTransfer('NGN')}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E6E2] bg-white px-4 py-2 text-xs font-semibold text-[#080C09] hover:bg-[#F5F6F3] transition"
           >
             <ArrowLeftRight size={14} />
@@ -221,10 +219,32 @@ export default function WalletsPage() {
                       )}
                     </button>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#6E736E]">
-                    <span>{w.routingOrSort}</span>
-                    <span className="font-semibold text-[#1CA045]">Active</span>
+                  {w.accountHolder && (
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#8A8F8A]">Account holder</span>
+                      <span className="font-semibold text-[#080C09]">{w.accountHolder}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[#8A8F8A]">Bank name</span>
+                    <span className="font-semibold text-[#080C09]">{w.bankName}</span>
                   </div>
+                  {w.details.map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between gap-3 text-[11px]">
+                      <span className="text-[#8A8F8A] shrink-0">{label}</span>
+                      <button
+                        onClick={() => handleCopy(`${w.currency}-${label}`, value)}
+                        className="flex items-center gap-1 min-w-0 font-mono font-semibold text-[#080C09] hover:text-[#1CA045]"
+                      >
+                        <span className="truncate max-w-[150px]">{value}</span>
+                        {copiedId === `${w.currency}-${label}` ? (
+                          <Check size={11} className="text-[#1CA045]" />
+                        ) : (
+                          <Copy size={11} />
+                        )}
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 

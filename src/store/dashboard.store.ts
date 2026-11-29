@@ -53,7 +53,7 @@ function mapTransactionToActivity(item: any): DashboardActivity {
       : 'completed'
 
   const currency = (
-    dashboardCurrencies.includes(item.currency) ? item.currency : 'USD'
+    dashboardCurrencies.includes(item.currency) ? item.currency : 'NGN'
   ) as CurrencyCode
 
   const dateLabel = item.created_at

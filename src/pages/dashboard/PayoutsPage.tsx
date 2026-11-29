@@ -37,7 +37,7 @@ export default function PayoutsPage() {
   const [newType, setNewType] = useState<'bank' | 'crypto'>('bank')
   const [newAccount, setNewAccount] = useState('')
   const [newInstitution, setNewInstitution] = useState('')
-  const [newCurrency, setNewCurrency] = useState('USD')
+  const [newCurrency, setNewCurrency] = useState('NGN')
 
   const handleAddBeneficiary = (e: React.FormEvent) => {
     e.preventDefault()
@@ -248,8 +248,7 @@ export default function PayoutsPage() {
                   onChange={(e) => setNewCurrency(e.target.value)}
                   className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs font-semibold text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 >
-                  <option value="USD">USD ($)</option>
-                  <option value="NGN">NGN (₦)</option>
+                                    <option value="NGN">NGN (₦)</option>
                   <option value="GBP">GBP (£)</option>
                   <option value="EUR">EUR (€)</option>
                   <option value="USDT">USDT (₮)</option>

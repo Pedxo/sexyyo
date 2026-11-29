@@ -26,60 +26,16 @@ interface CurrencyItem {
   code: string
   name: string
   flagOrIcon: string
-  balance: string
   status: 'active' | 'restricted'
   isCrypto: boolean
 }
 
 const CURRENCIES: CurrencyItem[] = [
-  {
-    code: 'NGN',
-    name: 'Nigerian Naira',
-    flagOrIcon: '🇳🇬',
-    balance: '₦4,620,500.55 available',
-    status: 'active',
-    isCrypto: false,
-  },
-  {
-    code: 'USD',
-    name: 'US Dollar',
-    flagOrIcon: '🇺🇸',
-    balance: '$12,480.32 available',
-    status: 'active',
-    isCrypto: false,
-  },
-  {
-    code: 'GBP',
-    name: 'British Pound',
-    flagOrIcon: '🇬🇧',
-    balance: '£0.00 available',
-    status: 'active',
-    isCrypto: false,
-  },
-  {
-    code: 'EUR',
-    name: 'Euro',
-    flagOrIcon: '🇪🇺',
-    balance: '€0.00 available',
-    status: 'restricted',
-    isCrypto: false,
-  },
-  {
-    code: 'USDT',
-    name: 'Tether',
-    flagOrIcon: '🪙',
-    balance: '₮8,450.00 available',
-    status: 'active',
-    isCrypto: true,
-  },
-  {
-    code: 'USDC',
-    name: 'USD Coin',
-    flagOrIcon: '🪙',
-    balance: '◎1,500.00 available',
-    status: 'active',
-    isCrypto: true,
-  },
+  { code: 'NGN', name: 'Nigerian Naira', flagOrIcon: '🇳🇬', status: 'active', isCrypto: false },
+  { code: 'GBP', name: 'British Pound', flagOrIcon: '🇬🇧', status: 'active', isCrypto: false },
+  { code: 'EUR', name: 'Euro', flagOrIcon: '🇪🇺', status: 'active', isCrypto: false },
+  { code: 'USDT', name: 'Tether', flagOrIcon: '🪙', status: 'active', isCrypto: true },
+  { code: 'USDC', name: 'USD Coin', flagOrIcon: '🪙', status: 'active', isCrypto: true },
 ]
 
 interface NetworkOption {
@@ -94,62 +50,60 @@ interface NetworkOption {
 const CRYPTO_NETWORKS: Record<string, NetworkOption[]> = {
   USDC: [
     {
+      id: 'bep20',
+      name: 'BEP20',
+      subtitle: 'BNB Smart Chain',
+      address: '0xE2705e201A70C1f2aa1F655591d5E210898b2748',
+      confirmations: 'Network default',
+      minDeposit: 'None',
+    },
+    {
       id: 'solana',
-      name: 'Solana (SPL)',
-      subtitle: 'Fastest · near-zero fees',
-      address: '8gTvA2pXqL7mR4Ynd5KcB1WfZ9hJ3sQeU6xD0bNvP2kR',
-      confirmations: '32 blocks',
-      minDeposit: '◎10.00',
-    },
-    {
-      id: 'ethereum',
-      name: 'Ethereum (ERC-20)',
-      subtitle: 'Higher gas fees',
-      address: '0xB39D7c1F84aE205e6C9d3b7A1052fE84cD60B729',
-      confirmations: '12 blocks',
-      minDeposit: '◎10.00',
-    },
-    {
-      id: 'polygon',
-      name: 'Polygon (PoS)',
-      subtitle: 'Low fees',
-      address: '0x4Ae8B2c7D91f3056aE7bC1d840f9E25A6b31D0C7',
-      confirmations: '128 blocks',
-      minDeposit: '◎10.00',
-    },
-  ],
-  USDT: [
-    {
-      id: 'tron',
-      name: 'Tron (TRC-20)',
+      name: 'Solana',
       subtitle: 'Fast · low fees',
-      address: 'TQn9Y2khEsLJW1ChVWFMSMeSTow5KcbqSE',
-      confirmations: '20 blocks',
-      minDeposit: '₮10.00',
-    },
-    {
-      id: 'ethereum',
-      name: 'Ethereum (ERC-20)',
-      subtitle: 'Higher gas fees',
-      address: '0xB39D7c1F84aE205e6C9d3b7A1052fE84cD60B729',
-      confirmations: '12 blocks',
-      minDeposit: '₮10.00',
-    },
-    {
-      id: 'polygon',
-      name: 'Polygon (PoS)',
-      subtitle: 'Low fees',
-      address: '0x4Ae8B2c7D91f3056aE7bC1d840f9E25A6b31D0C7',
-      confirmations: '128 blocks',
-      minDeposit: '₮10.00',
+      address: '4KB2srmHu2neAA6QxvAjb5wbHdU5NAVUo2VfuAB8gn4d',
+      confirmations: 'Network default',
+      minDeposit: 'None',
     },
   ],
+  // USDT deposit addresses have not been provisioned yet.
+  USDT: [],
+}
+
+interface FiatAccountDetails {
+  accountHolder: string
+  accountNumber: string
+  bankName: string
+  iban?: string
+  sortCode?: string
+  swiftCode?: string
+  bankAddress?: string
+}
+
+const CLEAR_JUNCTION_DETAILS: FiatAccountDetails = {
+  accountHolder: 'Victor Chukwuma',
+  accountNumber: '42498509',
+  bankName: 'Clear Junction Limited',
+  iban: 'GB92CLJU04130742498509',
+  sortCode: '041307',
+  swiftCode: 'CLJUGB21XXX',
+  bankAddress: '4th Floor Imperial House, 15 Kingsway, London, United Kingdom, WC2B 6UN',
+}
+
+const FIAT_ACCOUNTS: Record<string, FiatAccountDetails> = {
+  NGN: {
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '6994897832',
+    bankName: 'Moniepoint Microfinance',
+  },
+  GBP: CLEAR_JUNCTION_DETAILS,
+  EUR: CLEAR_JUNCTION_DETAILS,
 }
 
 export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
   const selectedDashboardCurrency = useDashboardStore((state) => state.selectedCurrency)
   const [step, setStep] = useState<ModalStep>('select_wallet')
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyItem>(CURRENCIES[1]) // Default USD
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyItem>(CURRENCIES[0]) // Default NGN
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedNetworkIndex, setSelectedNetworkIndex] = useState(0)
   const [copied, setCopied] = useState(false)
@@ -190,8 +144,9 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
 
   if (!isOpen) return null
 
-  const networks = CRYPTO_NETWORKS[selectedCurrency.code] || CRYPTO_NETWORKS['USDC']
-  const currentNetwork = networks[selectedNetworkIndex] || networks[0]
+  const networks = CRYPTO_NETWORKS[selectedCurrency.code] || []
+  const currentNetwork: NetworkOption | undefined = networks[selectedNetworkIndex] || networks[0]
+  const fiatDetails = FIAT_ACCOUNTS[selectedCurrency.code]
 
   const copyAddress = async (text: string) => {
     try {
@@ -302,7 +257,6 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-gray-700">{currency.balance}</span>
                     <ChevronRight size={14} className="text-gray-400" />
                   </div>
                 </button>
@@ -353,14 +307,24 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
             </div>
 
             {/* CRYPTO WORKFLOW */}
-            {selectedCurrency.isCrypto ? (
+            {selectedCurrency.isCrypto && !currentNetwork ? (
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900">
+                <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold">{selectedCurrency.code} deposits are not available yet</span>
+                  <p className="mt-0.5 text-[11px] text-amber-800 leading-normal">
+                    A deposit address for {selectedCurrency.code} has not been set up. Please check back soon.
+                  </p>
+                </div>
+              </div>
+            ) : selectedCurrency.isCrypto && currentNetwork ? (
               <>
                 {/* Network Selection Tabs */}
                 <div className="mt-4">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1.5">
                     Network
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {networks.map((net, idx) => (
                       <button
                         key={net.id}
@@ -481,126 +445,46 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
                 </div>
               </>
             ) : (
-              /* FIAT WORKFLOW (USD, NGN, GBP, EUR) */
+              /* FIAT WORKFLOW (NGN, GBP, EUR) */
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl border border-gray-100 bg-[#F5F6F3] p-4 text-xs space-y-2.5">
-                  {selectedCurrency.code === 'USD' && (
+                  {fiatDetails && (
                     <>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Bank Name</span>
-                        <span className="font-semibold text-gray-900">Lead Bank</span>
-                      </div>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Name</span>
-                        <span className="font-semibold text-gray-900">Victor Chukwuma</span>
-                      </div>
-                      <div className="flex items-center justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Number</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-gray-900">210328641937</span>
-                          <button
-                            onClick={() => copyAddress('210328641937')}
-                            className="rounded p-1 hover:bg-gray-200"
+                      {([
+                        ['Account holder', fiatDetails.accountHolder],
+                        ['Account number', fiatDetails.accountNumber],
+                        ['Bank name', fiatDetails.bankName],
+                        ['IBAN', fiatDetails.iban],
+                        ['Sort code', fiatDetails.sortCode],
+                        ['Swift code', fiatDetails.swiftCode],
+                        ['Bank address', fiatDetails.bankAddress],
+                      ] as [string, string | undefined][])
+                        .filter(([, value]) => Boolean(value))
+                        .map(([label, value], idx, rows) => (
+                          <div
+                            key={label}
+                            className={`flex items-center justify-between gap-3 ${
+                              idx < rows.length - 1 ? 'border-b border-gray-200/60 pb-2' : ''
+                            }`}
                           >
-                            <Copy size={13} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">ACH / Wire Routing</span>
-                        <span className="font-mono font-semibold text-gray-900">101019644</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-500">Bank Address</span>
-                        <span className="text-right text-[11px] text-gray-700">
-                          1801 Main St., Kansas City, MO 64108
-                        </span>
-                      </div>
-                    </>
-                  )}
-
-                  {selectedCurrency.code === 'NGN' && (
-                    <>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Bank Name</span>
-                        <span className="font-semibold text-gray-900">Providus Bank</span>
-                      </div>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Name</span>
-                        <span className="font-semibold text-gray-900">Pedxo Technologies</span>
-                      </div>
-                      <div className="flex items-center justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Number</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-gray-900">1100234567</span>
-                          <button
-                            onClick={() => copyAddress('1100234567')}
-                            className="rounded p-1 hover:bg-gray-200"
-                          >
-                            <Copy size={13} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-500">Account Type</span>
-                        <span className="font-semibold text-gray-900">Corporate</span>
-                      </div>
-                    </>
-                  )}
-
-                  {selectedCurrency.code === 'GBP' && (
-                    <>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Bank Name</span>
-                        <span className="font-semibold text-gray-900">Barclays Bank UK</span>
-                      </div>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Name</span>
-                        <span className="font-semibold text-gray-900">Pedxo Technologies UK</span>
-                      </div>
-                      <div className="flex items-center justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Sort Code</span>
-                        <span className="font-mono font-bold text-gray-900">20-04-15</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-500">Account Number</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-gray-900">73829104</span>
-                          <button
-                            onClick={() => copyAddress('73829104')}
-                            className="rounded p-1 hover:bg-gray-200"
-                          >
-                            <Copy size={13} />
-                          </button>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {selectedCurrency.code === 'EUR' && (
-                    <>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Bank Name</span>
-                        <span className="font-semibold text-gray-900">BNP Paribas</span>
-                      </div>
-                      <div className="flex justify-between border-b border-gray-200/60 pb-2">
-                        <span className="text-gray-500">Account Name</span>
-                        <span className="font-semibold text-gray-900">Pedxo Technologies Europe</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-gray-500">IBAN</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-gray-900 truncate">
-                            FR7630006000011234567890189
-                          </span>
-                          <button
-                            onClick={() => copyAddress('FR7630006000011234567890189')}
-                            className="rounded p-1 hover:bg-gray-200"
-                          >
-                            <Copy size={13} />
-                          </button>
-                        </div>
-                      </div>
+                            <span className="text-gray-500 shrink-0">{label}</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`${
+                                  label === 'Bank address' ? 'text-right text-[11px] text-gray-700' : 'font-mono font-bold text-gray-900 truncate'
+                                }`}
+                              >
+                                {value}
+                              </span>
+                              <button
+                                onClick={() => copyAddress(value as string)}
+                                className="rounded p-1 hover:bg-gray-200 shrink-0"
+                              >
+                                <Copy size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                     </>
                   )}
                 </div>
@@ -670,13 +554,13 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
               {[
                 "Open the exchange, bank app, or self-custody wallet you're sending from.",
                 selectedCurrency.isCrypto
-                  ? `Choose the exact network shown in your deposit details (${currentNetwork.name}).`
+                  ? `Choose the exact network shown in your deposit details (${currentNetwork?.name ?? ''}).`
                   : 'Enter the exact account details provided on the previous screen.',
                 selectedCurrency.isCrypto
                   ? 'Paste the address — never type it by hand — and verify the first and last 4 characters.'
-                  : 'Verify the recipient name matches Pedxo Technologies / Lead Bank.',
+                  : `Verify the recipient name matches ${fiatDetails?.accountHolder ?? 'the account holder'} (${fiatDetails?.bankName ?? 'the bank'}).`,
                 selectedCurrency.isCrypto
-                  ? 'Send at least ◎10.00. Smaller amounts cannot be credited automatically.'
+                  ? 'Send only the selected asset on the selected network.'
                   : 'Complete the transfer and save your payment receipt.',
                 'Wait for confirmation. Your Pedxo Pay balance will be credited automatically.',
               ].map((text, idx) => (
@@ -694,7 +578,7 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
               <div className="flex justify-between">
                 <span className="text-gray-400">Minimum deposit</span>
                 <span className="font-semibold text-gray-900">
-                  {selectedCurrency.isCrypto ? currentNetwork.minDeposit : '$10.00'}
+                  {selectedCurrency.isCrypto ? currentNetwork?.minDeposit ?? '—' : 'None'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -754,7 +638,7 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
         {/* =====================================================
             VIEW 4: ENLARGED QR CODE LIGHTBOX
             ===================================================== */}
-        {step === 'enlarged_qr' && (
+        {step === 'enlarged_qr' && currentNetwork && (
           <div className="p-7 text-center">
             <div className="flex justify-between items-center mb-4">
               <button
