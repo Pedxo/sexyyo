@@ -1,3 +1,6 @@
+import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
+
 import type { OnboardingItem } from '../../constants/onboarding'
 
 import OnboardingContent from '../../components/onboarding/OnboardingContent'
@@ -12,6 +15,8 @@ interface OnboardingPageProps {
   onSignIn: () => void
 }
 
+const AUTO_ADVANCE_MS = 5000
+
 function OnboardingPage({
   item,
   currentStep,
@@ -19,10 +24,65 @@ function OnboardingPage({
   onSkip,
   onSignIn,
 }: OnboardingPageProps) {
+  const navigate = useNavigate()
+  const touchStartX = useRef<number | null>(null)
+
+  /*
+    Auto-advance: step 1 -> step 2 -> step 3 every few seconds.
+    Step 3 stays put so the user can tap "Get Started".
+  */
+  useEffect(() => {
+    if (currentStep >= 3) {
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      onContinue()
+    }, AUTO_ADVANCE_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [currentStep, onContinue])
+
+  /*
+    Swipe left -> next step, swipe right -> previous step.
+  */
+  const handleTouchStart = (event: React.TouchEvent) => {
+    touchStartX.current = event.touches[0].clientX
+  }
+
+  const handleTouchEnd = (event: React.TouchEvent) => {
+    if (touchStartX.current === null) {
+      return
+    }
+
+    const deltaX =
+      event.changedTouches[0].clientX - touchStartX.current
+    touchStartX.current = null
+
+    if (Math.abs(deltaX) < 60) {
+      return
+    }
+
+    if (deltaX < 0) {
+      if (currentStep < 3) {
+        onContinue()
+      }
+    } else if (currentStep > 1) {
+      navigate(`/onboarding/step-${currentStep - 1}`)
+    }
+  }
+
   return (
     <main
+      key={currentStep}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      style={{
+        animation: 'onboarding-slide-in 0.45s ease-out',
+      }}
       className="
         min-h-screen
+        overflow-x-hidden
         bg-white
       "
     >
