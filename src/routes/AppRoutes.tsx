@@ -49,6 +49,10 @@ const router =
   createBrowserRouter([
     {
       path: '/',
+      element: <Navigate to="/sign-in" replace />,
+    },
+    {
+      path: '/landing',
       Component: LandingPage,
     },
     {
