@@ -35,11 +35,11 @@ import { persist } from 'zustand/middleware'
   =============================================================
 */
 
-const MOCK_EMAIL_OTP = '123456'
-const MOCK_RESET_OTP = '123456'
+const MOCK_EMAIL_OTP = ''
+const MOCK_RESET_OTP = ''
 
-const MOCK_ACCOUNT_EMAIL = 'demo@pedxo.com'
-const MOCK_ACCOUNT_PASSWORD = 'Pedxo@123'
+const MOCK_ACCOUNT_EMAIL = ''
+const MOCK_ACCOUNT_PASSWORD = ''
 
 const ACCOUNT_LOCK_DURATION = 260 * 1000
 // 4 minutes 20 seconds
@@ -173,13 +173,10 @@ export const useAuthStore = create<AuthStore>()(
         =======================================================
       */
 
-      user: {
-        email: MOCK_ACCOUNT_EMAIL,
-        emailVerified: true,
-      },
+      user: null,
 
-      accountEmail: MOCK_ACCOUNT_EMAIL,
-      accountPassword: MOCK_ACCOUNT_PASSWORD,
+      accountEmail: '',
+      accountPassword: '',
 
       /*
         =======================================================
@@ -198,8 +195,8 @@ export const useAuthStore = create<AuthStore>()(
         =======================================================
       */
 
-      emailOtp: MOCK_EMAIL_OTP,
-      emailVerified: true,
+      emailOtp: '',
+      emailVerified: false,
 
       /*
         =======================================================
@@ -282,11 +279,7 @@ export const useAuthStore = create<AuthStore>()(
       ) => {
         const state = get()
 
-        if (
-          otp !== '123456' &&
-          (!state.user || otp !== state.emailOtp) &&
-          otp.length !== 6
-        ) {
+        if (!state.emailOtp || otp !== state.emailOtp) {
           return false
         }
 
@@ -295,10 +288,7 @@ export const useAuthStore = create<AuthStore>()(
 
           user: state.user
             ? { ...state.user, emailVerified: true }
-            : {
-                email: 'user@pedxo.com',
-                emailVerified: true,
-              },
+            : null,
         })
 
         return true
@@ -684,31 +674,24 @@ export const useAuthStore = create<AuthStore>()(
 
       resetAuthState: () => {
         set({
-          user: {
-            email: MOCK_ACCOUNT_EMAIL,
-            emailVerified: true,
-          },
+          user: null,
 
-          accountEmail:
-            MOCK_ACCOUNT_EMAIL,
+          accountEmail: '',
 
-          accountPassword:
-            MOCK_ACCOUNT_PASSWORD,
+          accountPassword: '',
 
           passCode: '',
 
           transactionPin: '',
           pendingTransactionPin: '',
 
-          emailOtp:
-            MOCK_EMAIL_OTP,
+          emailOtp: '',
 
-          emailVerified: true,
+          emailVerified: false,
 
           resetEmail: '',
 
-          resetOtp:
-            MOCK_RESET_OTP,
+          resetOtp: '',
 
           resetOtpVerified: false,
 
