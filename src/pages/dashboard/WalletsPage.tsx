@@ -165,7 +165,7 @@ export default function WalletsPage() {
         {WALLETS_DATA.map((w) => {
           const remoteAccount = wallets.find((a) => a.currency.toUpperCase() === w.currency.toUpperCase())
           const balance = remoteAccount ? Number(remoteAccount.balance || 0) : 0
-          const accNum = w.accountNumber
+          const accNum = remoteAccount?.account_number || 'Provisioning...'
 
           return (
             <div
