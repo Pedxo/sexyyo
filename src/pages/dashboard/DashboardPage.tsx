@@ -22,14 +22,9 @@ import {
         (state) => state.isLoading,
       )
   
-    const startLoading =
+    const fetchDashboardData =
       useDashboardStore(
-        (state) => state.startLoading,
-      )
-  
-    const finishLoading =
-      useDashboardStore(
-        (state) => state.finishLoading,
+        (state) => state.fetchDashboardData,
       )
   
     /*
@@ -38,20 +33,8 @@ import {
   =========================================================
   */
     useEffect(() => {
-      startLoading()
-  
-      const timer =
-        window.setTimeout(() => {
-          finishLoading()
-        }, 700)
-  
-      return () => {
-        window.clearTimeout(timer)
-      }
-    }, [
-      startLoading,
-      finishLoading,
-    ])
+      fetchDashboardData()
+    }, [fetchDashboardData])
   
     /*
   =========================================================

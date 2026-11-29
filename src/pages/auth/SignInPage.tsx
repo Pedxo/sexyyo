@@ -60,13 +60,18 @@ function SignInPage() {
 
   const [submitted, setSubmitted] = useState(false)
   const [wrongPassword, setWrongPassword] = useState(false)
+  const [loginError, setLoginError] = useState('')
   const [showGoogleModal, setShowGoogleModal] = useState(false)
+
+  useEffect(() => {
+    if (api.getToken()) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [navigate])
 
   // store
   const lockedUntil = useAuthStore((state) => state.lockedUntil,)
-  const signIn = useAuthStore((state) => state.signIn,)
   const unlockAccount = useAuthStore((state) => state.unlockAccount,)
-  const failedAttempts = useAuthStore((state) => state.failedAttempts,)
   
   
   const [showLockModal, setShowLockModal] = useState(false)
@@ -86,10 +91,6 @@ function SignInPage() {
 
   const emailIsInvalid = submitted && !email.trim()
   const passwordIsInvalid = submitted && !password
-  const attemptsLeft = Math.max(
-    0,
-    3 - failedAttempts,
-  )
 
   /*
     =========================================================
@@ -143,118 +144,25 @@ function SignInPage() {
         =======================================================
       */
     
-      let backendSuccess = false;
+      setLoginError('')
       try {
-        const loginRes = await api.login({ email: email.trim(), password });
+        const loginRes = await api.login({ email: email.trim().toLowerCase(), password });
         if (loginRes.token) {
           api.setToken(loginRes.token);
-          backendSuccess = true;
+          unlockAccount();
+          setWrongPassword(false);
+          setSubmitted(false);
+          setLoading(false);
+          navigate('/dashboard');
+          return;
         }
-      } catch (e) {
-        try {
-          const regRes = await api.register({
-            email: email.trim(),
-            password,
-            first_name: 'Clarissa',
-            last_name: 'Adeleke',
-            transaction_pin: '123456',
-          });
-          if (regRes.token) {
-            api.setToken(regRes.token);
-            backendSuccess = true;
-          }
-        } catch (_) {}
+        setLoginError('Authentication succeeded but no token was returned.');
+      } catch (e: any) {
+        setWrongPassword(true);
+        setLoginError(e?.message || 'Invalid email or password.');
       }
-
-      if (backendSuccess) {
-        unlockAccount();
-        setWrongPassword(false);
-        setSubmitted(false);
-        setLoading(false);
-        navigate('/dashboard');
-        return;
-      }
-
-      const result = signIn(
-        email.trim(),
-        password,
-        keepSignedIn,
-      );
 
       setLoading(false)
-    
-      /*
-        =======================================================
-        ACCOUNT LOCKED
-        =======================================================
-    
-        The third wrong password causes the store to set:
-    
-          failedAttempts = 3
-          lockedUntil = future timestamp
-    
-        The store also returns:
-    
-          reason = "locked"
-      */
-    
-      if (result.reason === 'locked') {
-        setWrongPassword(false)
-        setShowLockModal(true)
-    
-        return
-      }
-    
-      /*
-        =======================================================
-        WRONG PASSWORD
-        =======================================================
-    
-        Store values:
-    
-          failedAttempts = 1
-          3 - 1 = 2 attempts left
-    
-          failedAttempts = 2
-          3 - 2 = 1 attempt left
-      */
-    
-      if (
-        result.reason ===
-        'invalid_credentials'
-      ) {
-        setWrongPassword(true)
-    
-        return
-      }
-    
-      /*
-        =======================================================
-        EMAIL NOT VERIFIED
-        =======================================================
-      */
-    
-      if (
-        result.reason ===
-        'not_verified'
-      ) {
-        setWrongPassword(true)
-    
-        return
-      }
-    
-      /*
-        =======================================================
-        SUCCESS
-        =======================================================
-      */
-    
-      if (result.success) {
-        setWrongPassword(false)
-        setSubmitted(false)
-    
-        navigate('/dashboard')
-      }
     }
 
   /*
@@ -733,10 +641,8 @@ function SignInPage() {
                     {wrongPassword && (
                     <div className="mt-4">
                       <ValidationMessage
-                        title="Wrong password"
-                        message={`The password you entered is incorrect. ${attemptsLeft} attempt${
-                          attemptsLeft === 1 ? '' : 's'
-                        } left before your account is temporarily locked.`}
+                        title="Sign in failed"
+                        message={loginError || 'Invalid email or password.'}
                       />
                     </div>
                   )}
@@ -1141,10 +1047,8 @@ function SignInPage() {
                   {wrongPassword && (
                     <div className="mt-4">
                       <ValidationMessage
-                        title="Wrong password"
-                        message={`The password you entered is incorrect. ${attemptsLeft} attempt${
-                          attemptsLeft === 1 ? '' : 's'
-                        } left before your account is temporarily locked.`}
+                        title="Sign in failed"
+                        message={loginError || 'Invalid email or password.'}
                       />
                     </div>
                   )}

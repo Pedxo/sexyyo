@@ -7,6 +7,7 @@ export interface ApiUser {
   first_name?: string;
   last_name?: string;
   has_pin: boolean;
+  email_verified?: boolean;
   created_at?: string;
 }
 
@@ -23,6 +24,8 @@ export interface ApiAccount {
 export interface AuthResponse {
   message: string;
   token: string;
+  email_sent?: boolean;
+  otp_message?: string;
   user: ApiUser;
   accounts: ApiAccount[];
 }
@@ -68,36 +71,11 @@ class ApiService {
     return this.token;
   }
 
-  async ensureToken(): Promise<string> {
-    if (this.token) return this.token;
-    const stored = localStorage.getItem("pedxo_auth_token");
-    if (stored) {
-      this.token = stored;
-      return stored;
-    }
-
-    // Auto-login or register demo test user so direct route testing works out of the box
-    try {
-      const loginRes = await this.login({
-        email: "demo@pedxo.com",
-        password: "Password123!",
-      });
-      return loginRes.token;
-    } catch {
-      try {
-        const regRes = await this.register({
-          email: "demo@pedxo.com",
-          password: "Password123!",
-          first_name: "Clarissa",
-          last_name: "Adeleke",
-          transaction_pin: "123456",
-        });
-        return regRes.token;
-      } catch (err: any) {
-        console.warn("Auto-token generation failed:", err);
-        return "";
-      }
-    }
+  logout() {
+    this.token = null;
+    localStorage.removeItem("pedxo_auth_token");
+    localStorage.removeItem("pedxo-auth-storage");
+    localStorage.removeItem("pedxo-dashboard-storage");
   }
 
   private async request<T>(
@@ -106,11 +84,7 @@ class ApiService {
   ): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
     
-    // If route requires auth and we don't have token, attempt auto-auth
-    let token = this.getToken();
-    if (!token && !endpoint.includes("/sexyyo/auth/login") && !endpoint.includes("/sexyyo/auth/register")) {
-      token = await this.ensureToken();
-    }
+    const token = this.getToken();
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -129,6 +103,20 @@ class ApiService {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      if (
+        response.status === 401 &&
+        !endpoint.includes("/sexyyo/auth/login") &&
+        !endpoint.includes("/sexyyo/auth/register")
+      ) {
+        this.logout();
+        if (
+          typeof window !== "undefined" &&
+          (window.location.pathname.startsWith("/dashboard") ||
+            window.location.pathname.startsWith("/checkout"))
+        ) {
+          window.location.replace("/sign-in");
+        }
+      }
       const errorMessage =
         data.message || data.error || `HTTP error! status: ${response.status}`;
       const err = new Error(
@@ -191,6 +179,18 @@ class ApiService {
     );
   }
 
+  async sendOtp(
+    email: string
+  ): Promise<{ success: boolean; message: string; email_sent?: boolean }> {
+    return this.request<{ success: boolean; message: string; email_sent?: boolean }>(
+      "/sexyyo/auth/send-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    );
+  }
+
   async verifyOtp(
     email: string,
     otp: string
@@ -200,6 +200,32 @@ class ApiService {
       {
         method: "POST",
         body: JSON.stringify({ email, otp }),
+      }
+    );
+  }
+
+  async forgotPassword(
+    email: string
+  ): Promise<{ success: boolean; message: string; email_sent?: boolean }> {
+    return this.request<{ success: boolean; message: string; email_sent?: boolean }>(
+      "/sexyyo/auth/forgot-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    );
+  }
+
+  async resetPassword(
+    email: string,
+    otp: string,
+    new_password: string
+  ): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>(
+      "/sexyyo/auth/reset-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, otp, new_password }),
       }
     );
   }

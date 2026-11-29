@@ -121,7 +121,7 @@ import {
                   text-[#6E736E]
                 "
               >
-                6 events in the last 7 days
+                {activities.length} recent {activities.length === 1 ? 'event' : 'events'}
               </p>
             </div>
   
@@ -228,7 +228,7 @@ import {
               text-[#8A8F8A]
             "
           >
-            Preview feed error
+            Live ledger
           </span>
         </div>
       </section>

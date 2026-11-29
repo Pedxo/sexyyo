@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Lock,
   Fingerprint,
@@ -7,10 +7,29 @@ import {
   AlertCircle,
   Smartphone,
 } from 'lucide-react'
-import { api } from '../../services/api'
+import { api, type ApiUser } from '../../services/api'
+import { validateStrongPin } from '../../utils/credentialValidation'
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'security' | 'profile' | 'preferences'>('security')
+  const [profile, setProfile] = useState<ApiUser | null>(null)
+
+  useEffect(() => {
+    api
+      .getMe()
+      .then((res) => {
+        if (res?.user) setProfile(res.user)
+      })
+      .catch(() => {})
+  }, [])
+
+  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.email?.split('@')[0] || 'Pedxo User'
+  const initials = (() => {
+    const f = profile?.first_name?.[0] || ''
+    const l = profile?.last_name?.[0] || ''
+    if (f || l) return `${f}${l}`.toUpperCase()
+    return (profile?.email?.[0] || 'U').toUpperCase()
+  })()
 
   // Security States
   const [newPin, setNewPin] = useState('')
@@ -28,8 +47,9 @@ export default function SettingsPage() {
     setPinError(null)
     setPinSuccess(null)
 
-    if (newPin.length !== 6 || !/^\d+$/.test(newPin)) {
-      setPinError('PIN must be exactly 6 numeric digits.')
+    const pinValidationError = validateStrongPin(newPin)
+    if (pinValidationError) {
+      setPinError(pinValidationError)
       return
     }
 
@@ -214,14 +234,14 @@ export default function SettingsPage() {
         <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F] space-y-6">
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#141A15] text-lg font-bold text-white">
-              CA
+              {initials}
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#080C09]">Clarissa Adeleke</h3>
-              <p className="text-xs text-[#6E736E]">clarissa@pedxo.com</p>
+              <h3 className="text-base font-bold text-[#080C09]">{fullName}</h3>
+              <p className="text-xs text-[#6E736E]">{profile?.email || '—'}</p>
               <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#E8F7ED] px-2.5 py-0.5 text-[10px] font-bold text-[#1CA045]">
                 <ShieldCheck size={11} />
-                <span>KYC Tier 2 Verified</span>
+                <span>{profile?.email_verified ? 'Email Verified' : 'Standard Account'}</span>
               </span>
             </div>
           </div>
@@ -229,11 +249,15 @@ export default function SettingsPage() {
           <div className="border-t border-[#F0F2F0] pt-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
               <span className="text-[#8A8F8A]">Customer ID</span>
-              <p className="mt-1 font-mono font-bold text-[#080C09]">PDX-CUST-99214</p>
+              <p className="mt-1 font-mono font-bold text-[#080C09]">
+                {profile?.id ? `PDX-${profile.id}` : '—'}
+              </p>
             </div>
             <div className="rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
-              <span className="text-[#8A8F8A]">Country of Residence</span>
-              <p className="mt-1 font-bold text-[#080C09]">United States / Nigeria (Dual)</p>
+              <span className="text-[#8A8F8A]">Transaction PIN</span>
+              <p className="mt-1 font-bold text-[#080C09]">
+                {profile?.has_pin ? 'Configured' : 'Not set'}
+              </p>
             </div>
           </div>
         </div>

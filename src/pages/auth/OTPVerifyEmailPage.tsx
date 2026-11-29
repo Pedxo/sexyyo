@@ -26,25 +26,18 @@ import {
   import verifyEmailIcon from '../../assets/icons/verifyEmail_icon.svg'
   import stampBadge from '../../assets/icons/stamp_2.svg'
   import resendIcon from '../../assets/icons/resend_icon.svg'
-  import { useAuthStore } from '../../store/auth.store'
   
   interface LocationState {
     email?: string
     expired?: boolean
+    otpAlreadySent?: boolean
+    otpWarning?: string
   }
   
   
   function OTPVerifyEmailPage() {
     const navigate = useNavigate()
     const location = useLocation()
-
-    const verifyEmailOtp = useAuthStore(
-      (state) => state.verifyEmailOtp,
-    )
-    
-    const resendEmailOtp = useAuthStore(
-      (state) => state.resendEmailOtp,
-    )
   
     const state = location.state as LocationState | null
     const email = state?.email || 'you@company.com'
@@ -60,7 +53,7 @@ import {
     const [activeIndex, setActiveIndex] = useState(0)
     const [loading, setLoading] = useState(false)
 
-    const [error, setError] = useState('')
+    const [error, setError] = useState(state?.otpWarning || '')
     const [showVerifiedModal, setShowVerifiedModal] = useState(false)
     const [showExpiredModal, setShowExpiredModal] = useState(Boolean(state?.expired),)
 
@@ -75,6 +68,7 @@ import {
     */
     const [resendSeconds, setResendSeconds] = useState(34)
     const inputRefs = useRef<Array<HTMLInputElement | null>>([])
+    const initialSendTriggeredRef = useRef(false)
 
     /*
   ===============================================
@@ -83,6 +77,26 @@ import {
 
   Starts automatically when the OTP page renders.
 */
+useEffect(() => {
+    if (state?.otpAlreadySent) {
+      return
+    }
+    if (initialSendTriggeredRef.current) {
+      return
+    }
+    if (email && email !== 'you@company.com') {
+      initialSendTriggeredRef.current = true
+      api
+        .sendOtp(email)
+        .then((res) => {
+          if (res && res.email_sent === false && res.message) {
+            setError(res.message)
+          }
+        })
+        .catch((err) => console.warn('sendOtp error:', err?.message || err))
+    }
+  }, [email, state?.otpAlreadySent])
+
 useEffect(() => {
     if (resendSeconds <= 0) {
       return
@@ -355,31 +369,21 @@ const handleVerify = async () => {
     The page does NOT know the actual OTP.
   */
 
-  let verified = false;
+  let verified = false
+  let verifyError = ''
   try {
-    const res = await api.verifyOtp(email, enteredOtp);
+    const res = await api.verifyOtp(email, enteredOtp)
     if (res?.success) {
-      verified = true;
+      verified = true
     }
   } catch (err: any) {
-    console.warn("Backend verify-otp response:", err?.message || err);
-  }
-
-  if (!verified) {
-    verified = verifyEmailOtp(enteredOtp);
+    verifyError = err?.message || 'Invalid or expired verification code.'
   }
 
   setLoading(false);
 
-  /*
-    =======================================================
-    INVALID / EXPIRED OTP
-    =======================================================
-  */
-
   if (!verified) {
-    setShowExpiredModal(true)
-
+    setError(verifyError || 'Invalid verification code.')
     return
   }
 
@@ -457,7 +461,17 @@ const handleResendOtp = async () => {
     The page does not need to know that.
   */
 
-  resendEmailOtp()
+  if (email && email !== 'you@company.com') {
+    setError('')
+    try {
+      const res = await api.sendOtp(email)
+      if (res && res.email_sent === false && res.message) {
+        setError(res.message)
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to resend verification email.')
+    }
+  }
 
   /*
     =======================================================
@@ -545,13 +559,7 @@ const handleResendOtp = async () => {
     */
   
     const handleContinue = () => {
-      /*
-        Change this destination when your dashboard/auth
-        route is ready.
-      */
-  
-      // navigate('/create-transaction-pin')
-      navigate('/create-pass-code')
+      navigate('/dashboard', { replace: true })
     }
   
     /*

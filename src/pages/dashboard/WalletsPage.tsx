@@ -166,8 +166,8 @@ export default function WalletsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {WALLETS_DATA.map((w) => {
           const remoteAccount = wallets.find((a) => a.currency.toUpperCase() === w.currency.toUpperCase())
-          const balance = remoteAccount ? remoteAccount.balance : w.defaultBalance
-          const accNum = remoteAccount?.account_number || w.accountNumber
+          const balance = remoteAccount ? Number(remoteAccount.balance || 0) : 0
+          const accNum = remoteAccount?.account_number || 'Provisioning...'
 
           return (
             <div

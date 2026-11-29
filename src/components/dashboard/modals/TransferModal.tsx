@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { api, type ApiAccount } from '../../../services/api'
+import { useDashboardStore } from '../../../store/dashboard.store'
 
 interface TransferModalProps {
   isOpen: boolean
@@ -27,6 +28,7 @@ const WALLET_CONFIG = [
 ]
 
 export default function TransferModal({ isOpen, onClose, onSuccess }: TransferModalProps) {
+  const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
   const [selectedCurrency, setSelectedCurrency] = useState('NGN')
   const [recipientQuery, setRecipientQuery] = useState('')
   const [resolvedRecipient, setResolvedRecipient] = useState<{
@@ -51,7 +53,7 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
 
   const selectedWalletInfo = WALLET_CONFIG.find((w) => w.code === selectedCurrency) || WALLET_CONFIG[0]
   const userAccount = wallets.find((w) => w.currency.toUpperCase() === selectedCurrency.toUpperCase())
-  const availableBalance = userAccount ? userAccount.balance : selectedWalletInfo.defaultBalance
+  const availableBalance = userAccount ? Number(userAccount.balance || 0) : 0
 
   useEffect(() => {
     if (isOpen) {
@@ -139,6 +141,11 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
 
     const numAmount = parseFloat(amount)
     const fullPin = pinDigits.join('')
+    if (fullPin.length < 4) {
+      setError('Please enter your transaction PIN.')
+      setLoading(false)
+      return
+    }
 
     try {
       const res = await api.transfer({
@@ -146,7 +153,7 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
         amount: numAmount,
         currency: selectedCurrency,
         narration: narration || `Transfer to ${resolvedRecipient?.name || recipientQuery.trim()}`,
-        pin: fullPin || undefined,
+        pin: fullPin,
       })
 
       setReceipt({
@@ -160,6 +167,7 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
         }),
       })
       setStep('SUCCESS')
+      fetchDashboardData()
       onSuccess?.()
     } catch (err: any) {
       setError(err.message || 'Transfer failed. Please check your balance and PIN.')
@@ -410,22 +418,11 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
                 </div>
 
                 {/* Verified Recipient Pill */}
-                {resolvedRecipient ? (
+                {resolvedRecipient && (
                   <div className="mt-2 flex items-center gap-2 rounded-lg bg-[#E8F7ED] px-3 py-1.5 text-xs text-[#1CA045]">
                     <UserCheck size={14} className="shrink-0" />
                     <span className="font-semibold">{resolvedRecipient.name}</span>
                     <span className="text-[10px] text-[#1CA045]/80">· Verified Pedxo Account</span>
-                  </div>
-                ) : (
-                  <div className="mt-2 flex items-center justify-between text-[11px]">
-                    <span className="text-[#8A8F8A]">Test recipient:</span>
-                    <button
-                      type="button"
-                      onClick={() => setRecipientQuery('1000000001')}
-                      className="font-semibold text-[#1CA045] hover:underline"
-                    >
-                      Use Alex Doe (1000000001)
-                    </button>
                   </div>
                 )}
               </div>

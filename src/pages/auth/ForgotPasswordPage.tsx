@@ -17,6 +17,7 @@ import EmailIcon from '../../assets/icons/email.svg'
 import stampBadge from '../../assets/icons/stamp_2.svg'
 import resetPasswordIcon from '../../assets/icons/sendEmail.svg';
 import { useAuthStore } from '../../store/auth.store'
+import { api } from '../../services/api'
 
 interface ForgotPasswordPageProps {
   onBack?: () => void
@@ -62,23 +63,17 @@ function ForgotPasswordPage({
       return
     }
   
-    /*
-      Store the email and generate the mock
-      reset OTP.
-  
-      The page still owns validation.
-    */
     forgotPassword(email.trim())
-  
     setLoading(true)
-  
-    await new Promise((resolve) =>
-      setTimeout(resolve, 900),
-    )
-  
-    setLoading(false)
-  
-    setShowResetModal(true)
+
+    try {
+      await api.forgotPassword(email.trim().toLowerCase())
+      setShowResetModal(true)
+    } catch (err: any) {
+      setError(err?.message || 'Could not send reset code. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   /*

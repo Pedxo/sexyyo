@@ -11,6 +11,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { api, type ApiAccount } from '../../../services/api'
+import { useDashboardStore } from '../../../store/dashboard.store'
 
 interface WithdrawModalProps {
   isOpen: boolean
@@ -57,6 +58,7 @@ const CRYPTO_NETWORKS = [
 ]
 
 export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawModalProps) {
+  const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
   const [method, setMethod] = useState<'bank' | 'crypto'>('bank')
   const [currency, setCurrency] = useState('USD')
   const [bankName, setBankName] = useState('')
@@ -102,7 +104,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
   if (!isOpen) return null
 
   const activeAccount = wallets.find((w) => w.currency.toUpperCase() === currency.toUpperCase())
-  const availableBalance = activeAccount ? activeAccount.balance : (currency === 'NGN' ? 4620500.55 : 12480.32)
+  const availableBalance = activeAccount ? Number(activeAccount.balance || 0) : 0
 
   const handlePercentageClick = (pct: number) => {
     setAmount((availableBalance * pct).toFixed(2))
@@ -160,6 +162,11 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
 
     const num = parseFloat(amount)
     const fullPin = pinDigits.join('')
+    if (fullPin.length < 4) {
+      setError('Please enter your transaction PIN.')
+      setLoading(false)
+      return
+    }
 
     try {
       const res = await api.withdraw({
@@ -170,7 +177,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
         bank_name: method === 'bank' ? bankName : undefined,
         crypto_network: method === 'crypto' ? cryptoNetwork : undefined,
         narration: `Withdrawal payout to ${method === 'bank' ? bankName : cryptoNetwork}`,
-        pin: fullPin || undefined,
+        pin: fullPin,
       })
 
       setReceipt({
@@ -184,6 +191,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
         }),
       })
       setStep('SUCCESS')
+      fetchDashboardData()
       onSuccess?.()
     } catch (err: any) {
       setError(err.message || 'Withdrawal failed. Please check your credentials.')
