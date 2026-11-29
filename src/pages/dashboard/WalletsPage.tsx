@@ -17,11 +17,18 @@ interface WalletCardData {
   symbol: string
   flag: string
   isCrypto?: boolean
+  accountHolder?: string
   accountNumber: string
   bankName: string
-  routingOrSort: string
-  defaultBalance: number
+  details: [string, string][]
 }
+
+const CLEAR_JUNCTION_DETAILS: [string, string][] = [
+  ['IBAN', 'GB92CLJU04130742498509'],
+  ['Sort code', '041307'],
+  ['Swift code', 'CLJUGB21XXX'],
+  ['Bank address', '4th Floor Imperial House, 15 Kingsway, London, United Kingdom, WC2B 6UN'],
+]
 
 const WALLETS_DATA: WalletCardData[] = [
   {
@@ -29,30 +36,30 @@ const WALLETS_DATA: WalletCardData[] = [
     name: 'Nigerian Naira Wallet',
     symbol: '₦',
     flag: '🇳🇬',
-    accountNumber: '8821049182',
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '6994897832',
     bankName: 'Moniepoint Microfinance',
-    routingOrSort: 'Naira bank transfer',
-    defaultBalance: 4620500.55,
+    details: [],
   },
   {
     currency: 'GBP',
     name: 'British Pound Wallet',
     symbol: '£',
     flag: '🇬🇧',
-    accountNumber: '44819028',
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '42498509',
     bankName: 'Clear Junction Limited',
-    routingOrSort: 'Sort Code: 041307',
-    defaultBalance: 520.0,
+    details: CLEAR_JUNCTION_DETAILS,
   },
   {
     currency: 'EUR',
     name: 'Euro Wallet',
     symbol: '€',
     flag: '🇪🇺',
-    accountNumber: 'GB92CLJU04130742498509',
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '42498509',
     bankName: 'Clear Junction Limited',
-    routingOrSort: 'BIC / SWIFT: CLJUGB21XXX',
-    defaultBalance: 310.0,
+    details: CLEAR_JUNCTION_DETAILS,
   },
   {
     currency: 'USDT',
@@ -62,8 +69,7 @@ const WALLETS_DATA: WalletCardData[] = [
     isCrypto: true,
     accountNumber: 'Not available yet',
     bankName: 'Stablecoin',
-    routingOrSort: 'Address coming soon',
-    defaultBalance: 8450.0,
+    details: [],
   },
   {
     currency: 'USDC',
@@ -73,8 +79,10 @@ const WALLETS_DATA: WalletCardData[] = [
     isCrypto: true,
     accountNumber: '0xE2705e201A70C1f2aa1F655591d5E210898b2748',
     bankName: 'BEP20 / Solana',
-    routingOrSort: 'Network: BEP20',
-    defaultBalance: 1500.0,
+    details: [
+      ['BEP20', '0xE2705e201A70C1f2aa1F655591d5E210898b2748'],
+      ['Solana', '4KB2srmHu2neAA6QxvAjb5wbHdU5NAVUo2VfuAB8gn4d'],
+    ],
   },
 ]
 
@@ -157,7 +165,7 @@ export default function WalletsPage() {
         {WALLETS_DATA.map((w) => {
           const remoteAccount = wallets.find((a) => a.currency.toUpperCase() === w.currency.toUpperCase())
           const balance = remoteAccount ? Number(remoteAccount.balance || 0) : 0
-          const accNum = remoteAccount?.account_number || 'Provisioning...'
+          const accNum = w.accountNumber
 
           return (
             <div
@@ -211,10 +219,32 @@ export default function WalletsPage() {
                       )}
                     </button>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#6E736E]">
-                    <span>{w.routingOrSort}</span>
-                    <span className="font-semibold text-[#1CA045]">Active</span>
+                  {w.accountHolder && (
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#8A8F8A]">Account holder</span>
+                      <span className="font-semibold text-[#080C09]">{w.accountHolder}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[#8A8F8A]">Bank name</span>
+                    <span className="font-semibold text-[#080C09]">{w.bankName}</span>
                   </div>
+                  {w.details.map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between gap-3 text-[11px]">
+                      <span className="text-[#8A8F8A] shrink-0">{label}</span>
+                      <button
+                        onClick={() => handleCopy(`${w.currency}-${label}`, value)}
+                        className="flex items-center gap-1 min-w-0 font-mono font-semibold text-[#080C09] hover:text-[#1CA045]"
+                      >
+                        <span className="truncate max-w-[150px]">{value}</span>
+                        {copiedId === `${w.currency}-${label}` ? (
+                          <Check size={11} className="text-[#1CA045]" />
+                        ) : (
+                          <Copy size={11} />
+                        )}
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 
