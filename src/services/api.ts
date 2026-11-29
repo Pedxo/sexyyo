@@ -1,5 +1,5 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://pedxo-pay-702a.onrender.com";
+  import.meta.env.VITE_API_URL;
 
 export interface ApiUser {
   id: number;
