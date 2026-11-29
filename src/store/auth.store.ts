@@ -38,9 +38,6 @@ import { persist } from 'zustand/middleware'
 const MOCK_EMAIL_OTP = ''
 const MOCK_RESET_OTP = ''
 
-const MOCK_ACCOUNT_EMAIL = ''
-const MOCK_ACCOUNT_PASSWORD = ''
-
 const ACCOUNT_LOCK_DURATION = 260 * 1000
 // 4 minutes 20 seconds
 
