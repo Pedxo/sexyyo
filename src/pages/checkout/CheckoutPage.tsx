@@ -131,9 +131,9 @@ export default function CheckoutPage() {
   const orderVat = baseUsdVat * fxRate
   const orderTotalDue = baseUsdTotal * fxRate
 
-  // Live balance from backend or Figma default
+  // Live balance from backend
   const activeAccount = wallets.find((w) => w.currency.toUpperCase() === selectedCurrencyCode.toUpperCase())
-  const availableBalance = activeAccount ? activeAccount.balance : selectedCurrency.fallbackBalance
+  const availableBalance = activeAccount ? Number(activeAccount.balance || 0) : 0
   const balanceRemaining = availableBalance - orderTotalDue
   const isInsufficient = balanceRemaining < 0
 
@@ -178,6 +178,10 @@ export default function CheckoutPage() {
 
   const handleAuthorizePayment = async () => {
     setError(null)
+    if (fullPin.length < 4) {
+      setError('Please enter your 6-digit transaction PIN.')
+      return
+    }
     setLoading(true)
 
     try {
@@ -400,7 +404,7 @@ export default function CheckoutPage() {
                     {CURRENCIES.map((currency) => {
                       const isSelected = currency.code === selectedCurrencyCode
                       const walletAcc = wallets.find((w) => w.currency.toUpperCase() === currency.code.toUpperCase())
-                      const bal = walletAcc ? walletAcc.balance : currency.fallbackBalance
+                      const bal = walletAcc ? Number(walletAcc.balance || 0) : 0
                       const convDue = baseUsdTotal * currency.rateToUsd
                       const isShort = bal < convDue
                       const remaining = bal - convDue

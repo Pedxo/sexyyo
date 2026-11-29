@@ -3,25 +3,15 @@ import {
     ArrowRight,
   } from 'lucide-react'
   
+  import { useState } from 'react'
   import { useNavigate } from 'react-router'
   
   import Logo from '../../components/ui/Logo'
   import Button from '../../components/ui/Button'
   import SocialButton from '../../components/auth/SocialButton'
+  import GoogleAuthModal from '../../components/auth/GoogleAuthModal'
   
   import googleIcon from '../../assets/icons/Google_icon.svg'
-  
-  /*
-    Desktop:
-    White GitHub button -> dark GitHub icon
-  */
-  import githubWhiteBgIcon from '../../assets/icons/GitIcon_whiteBG.svg'
-  
-  /*
-    Mobile:
-    Dark GitHub button -> white GitHub icon
-  */
-  import githubDarkBgIcon from '../../assets/icons/GitIcon_darkBG.svg'
   
   
   interface GetStartedPageProps {
@@ -48,6 +38,7 @@ import {
     */
   
     const navigate = useNavigate()
+    const [showGoogleModal, setShowGoogleModal] = useState(false)
   
     const handleBack = () => {
       navigate('/onboarding/step-3')
@@ -281,21 +272,10 @@ import {
   
                 <SocialButton
                   icon={googleIcon}
+                  onClick={() => setShowGoogleModal(true)}
                 >
                   Continue with Google
                 </SocialButton>
-  
-  
-                {/* =================================================
-                    GITHUB
-                    ================================================= */}
-  
-                <SocialButton
-                  icon={githubWhiteBgIcon}
-                >
-                  Continue with Github
-                </SocialButton>
-  
               </div>
   
   
@@ -490,6 +470,7 @@ import {
   
               <SocialButton
                 icon={googleIcon}
+                onClick={() => setShowGoogleModal(true)}
                 className="
                   md:h-[52px]
                   md:w-[342px]
@@ -504,30 +485,6 @@ import {
               >
                 Continue with Google
               </SocialButton>
-  
-  
-              {/* =================================================
-                  GITHUB
-                  ================================================= */}
-  
-              <SocialButton
-                icon={githubDarkBgIcon}
-                dark
-                className="
-                  md:h-[52px]
-                  md:w-[342px]
-                  h-[48px]
-                  w-full
-                  border-pedxo-black
-                  bg-pedxo-black
-                  text-white
-                  shadow-[0_10px_25px_rgba(0,0,0,0.18)]
-                  hover:bg-pedxo-black
-                "
-              >
-                Continue with Github
-              </SocialButton>
-  
             </div>
   
   
@@ -563,6 +520,14 @@ import {
   
         </section>
   
+      <GoogleAuthModal
+        isOpen={showGoogleModal}
+        onClose={() => setShowGoogleModal(false)}
+        onSuccess={() => {
+          setShowGoogleModal(false)
+          navigate('/dashboard')
+        }}
+      />
       </main>
     )
   }

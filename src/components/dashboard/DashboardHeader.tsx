@@ -4,6 +4,7 @@ import DashboardIcon from './DashboardIcon'
 import DashboardSearch from './DashboardSearch'
 import CurrencySelector from './CurrencySelector'
 import { api } from '../../services/api'
+import { useDashboardStore } from '../../store/dashboard.store'
 
 interface DashboardHeaderProps {
   onMenuClick?: () => void
@@ -13,6 +14,17 @@ function DashboardHeader({
   onMenuClick,
 }: DashboardHeaderProps) {
   const navigate = useNavigate()
+  const user = useDashboardStore((state) => state.user)
+  const displayName = useDashboardStore((state) => state.displayName)
+  const isLoading = useDashboardStore((state) => state.isLoading)
+  const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
+
+  const initials = (() => {
+    const f = user?.first_name?.trim()?.[0] || ''
+    const l = user?.last_name?.trim()?.[0] || ''
+    if (f || l) return `${f}${l}`.toUpperCase()
+    return (user?.email?.[0] || 'U').toUpperCase()
+  })()
 
   const handleLogout = () => {
     api.logout()
@@ -85,7 +97,7 @@ function DashboardHeader({
                 text-[#6E736E]
               "
             >
-              Welcome back, Clarissa —
+              Welcome back{displayName ? `, ${displayName}` : ''} —
               here's your money today.
             </p>
           </div>
@@ -149,7 +161,7 @@ function DashboardHeader({
               text-[#003311]
             "
           >
-            CA
+            {initials}
           </div>
 
           <button
@@ -194,6 +206,8 @@ function DashboardHeader({
       >
         <button
           type="button"
+          onClick={() => fetchDashboardData()}
+          disabled={isLoading}
           className="
             inline-flex
             h-[40px]
@@ -206,6 +220,7 @@ function DashboardHeader({
             px-4
             text-[12px]
             font-medium
+            disabled:opacity-50
           "
         >
           <DashboardIcon

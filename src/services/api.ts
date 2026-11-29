@@ -7,6 +7,7 @@ export interface ApiUser {
   first_name?: string;
   last_name?: string;
   has_pin: boolean;
+  email_verified?: boolean;
   created_at?: string;
 }
 
@@ -71,6 +72,8 @@ class ApiService {
   logout() {
     this.token = null;
     localStorage.removeItem("pedxo_auth_token");
+    localStorage.removeItem("pedxo-auth-storage");
+    localStorage.removeItem("pedxo-dashboard-storage");
   }
 
   private async request<T>(
@@ -98,6 +101,20 @@ class ApiService {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      if (
+        response.status === 401 &&
+        !endpoint.includes("/sexyyo/auth/login") &&
+        !endpoint.includes("/sexyyo/auth/register")
+      ) {
+        this.logout();
+        if (
+          typeof window !== "undefined" &&
+          (window.location.pathname.startsWith("/dashboard") ||
+            window.location.pathname.startsWith("/checkout"))
+        ) {
+          window.location.replace("/sign-in");
+        }
+      }
       const errorMessage =
         data.message || data.error || `HTTP error! status: ${response.status}`;
       const err = new Error(
@@ -162,8 +179,8 @@ class ApiService {
 
   async sendOtp(
     email: string
-  ): Promise<{ success: boolean; message: string }> {
-    return this.request<{ success: boolean; message: string }>(
+  ): Promise<{ success: boolean; message: string; email_sent?: boolean }> {
+    return this.request<{ success: boolean; message: string; email_sent?: boolean }>(
       "/sexyyo/auth/send-otp",
       {
         method: "POST",
@@ -181,6 +198,32 @@ class ApiService {
       {
         method: "POST",
         body: JSON.stringify({ email, otp }),
+      }
+    );
+  }
+
+  async forgotPassword(
+    email: string
+  ): Promise<{ success: boolean; message: string; email_sent?: boolean }> {
+    return this.request<{ success: boolean; message: string; email_sent?: boolean }>(
+      "/sexyyo/auth/forgot-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    );
+  }
+
+  async resetPassword(
+    email: string,
+    otp: string,
+    new_password: string
+  ): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>(
+      "/sexyyo/auth/reset-password",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, otp, new_password }),
       }
     );
   }

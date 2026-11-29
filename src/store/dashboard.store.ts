@@ -6,236 +6,184 @@ import type {
   WalletBalance,
 } from '../types/dashboard'
 
-import type { CurrencyCode } from '../constants/currencies'
+import {
+  dashboardCurrencies,
+  type CurrencyCode,
+} from '../constants/currencies'
+import { api, type ApiUser } from '../services/api'
 
 interface DashboardStore {
+  user: ApiUser | null
   displayName: string
-
   selectedCurrency: CurrencyCode
-
   balances: WalletBalance[]
-
   activities: DashboardActivity[]
-
   searchQuery: string
-
   isBalanceVisible: boolean
-
   isLoading: boolean
-
+  error: string | null
   emptyWalletCurrency: CurrencyCode | null
 
-  setSelectedCurrency: (
-    currency: CurrencyCode,
-  ) => void
-
+  setSelectedCurrency: (currency: CurrencyCode) => void
   toggleBalanceVisibility: () => void
-
-  setSearchQuery: (
-    query: string,
-  ) => void
-
-  setEmptyWalletCurrency: (
-    currency: CurrencyCode | null,
-  ) => void
-
+  setSearchQuery: (query: string) => void
+  setEmptyWalletCurrency: (currency: CurrencyCode | null) => void
   startLoading: () => void
-
   finishLoading: () => void
-
-  getBalance: (
-    currency: CurrencyCode,
-  ) => WalletBalance | undefined
+  fetchDashboardData: () => Promise<void>
+  getBalance: (currency: CurrencyCode) => WalletBalance | undefined
 }
 
-export const useDashboardStore =
-  create<DashboardStore>()(
-    persist(
-      (set, get) => ({
-        displayName: 'Clarissa',
+function mapTransactionToActivity(item: any): DashboardActivity {
+  const rawType = (item.type || '').toUpperCase()
+  const descLower = (item.description || '').toLowerCase()
+  const type: DashboardActivity['type'] =
+    rawType === 'DEPOSIT'
+      ? 'deposit'
+      : descLower.includes('checkout')
+      ? 'service'
+      : 'transfer'
 
-        selectedCurrency: 'NGN',
+  const rawStatus = (item.status || 'SUCCESSFUL').toUpperCase()
+  const status: DashboardActivity['status'] =
+    rawStatus === 'FAILED'
+      ? 'failed'
+      : rawStatus === 'PENDING'
+      ? 'pending'
+      : 'completed'
 
-        isBalanceVisible: true,
+  const currency = (
+    dashboardCurrencies.includes(item.currency) ? item.currency : 'USD'
+  ) as CurrencyCode
 
-        isLoading: true,
+  const dateLabel = item.created_at
+    ? new Date(item.created_at).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      })
+    : ''
 
-        searchQuery: '',
+  return {
+    id: String(item.id || item.payment_ref),
+    type,
+    title:
+      type === 'deposit'
+        ? 'Deposit'
+        : type === 'service'
+        ? 'Pedxo Checkout'
+        : 'Transfer',
+    description:
+      item.narration ||
+      item.description ||
+      item.recipient_name ||
+      item.payment_ref ||
+      'Transaction',
+    amount: Math.abs(Number(item.amount || 0)),
+    currency,
+    status,
+    dateLabel,
+    icon: type === 'deposit' ? 'deposit' : 'transfer',
+  }
+}
 
-        emptyWalletCurrency: null,
+export const useDashboardStore = create<DashboardStore>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      displayName: '',
+      selectedCurrency: 'NGN',
+      isBalanceVisible: true,
+      isLoading: true,
+      error: null,
+      searchQuery: '',
+      emptyWalletCurrency: null,
+      balances: [],
+      activities: [],
 
-        balances: [
-          {
-            currency: 'NGN',
-            balance: 4620500.55,
-            ledgerBalance: 4820500.55,
-            pendingBalance: 200000,
-            monthlyChange: 2.4,
-          },
+      setSelectedCurrency: (currency) => {
+        set({
+          selectedCurrency: currency,
+          emptyWalletCurrency: null,
+        })
+      },
 
-          {
-            currency: 'USD',
-            balance: 12480.32,
-            ledgerBalance: 12480.32,
-            pendingBalance: 0,
-            monthlyChange: 1.1,
-          },
+      toggleBalanceVisibility: () => {
+        set((state) => ({
+          isBalanceVisible: !state.isBalanceVisible,
+        }))
+      },
 
-          {
-            currency: 'GBP',
-            balance: 0,
-            ledgerBalance: 0,
-            pendingBalance: 0,
-            monthlyChange: 0,
-          },
-        ],
+      setSearchQuery: (query) => {
+        set({ searchQuery: query })
+      },
 
-        activities: [
-          {
-            id: 'activity-1',
-            type: 'deposit',
-            title: 'Deposit',
-            description:
-              'GTBank ••4021 · Today · 09:42',
-            amount: 750000,
-            currency: 'NGN',
-            status: 'completed',
-            dateLabel: 'Today · 09:42',
-            icon: 'deposit',
-          },
+      setEmptyWalletCurrency: (currency) => {
+        set({ emptyWalletCurrency: currency })
+      },
 
-          {
-            id: 'activity-2',
-            type: 'service',
-            title: 'Pedxo service',
-            description:
-              'Pedxo Talent — Aug payroll · Today · 08:15',
-            amount: 2400,
-            currency: 'USD',
-            status: 'pending',
-            dateLabel: 'Today · 08:15',
-            icon: 'transfer',
-          },
+      startLoading: () => {
+        set({ isLoading: true, error: null })
+      },
 
-          {
-            id: 'activity-3',
-            type: 'transfer',
-            title: 'Transfer',
-            description:
-              'Amara Okoye · Yesterday · 18:03',
-            amount: 120000,
-            currency: 'NGN',
-            status: 'completed',
-            dateLabel: 'Yesterday · 18:03',
-            icon: 'transfer',
-          },
+      finishLoading: () => {
+        set({ isLoading: false })
+      },
 
-          {
-            id: 'activity-4',
-            type: 'bill',
-            title: 'Bill payment',
-            description:
-              'Ikeja Electric · Yesterday · 11:20',
-            amount: 48500,
-            currency: 'NGN',
-            status: 'failed',
-            dateLabel: 'Yesterday · 11:20',
-            icon: 'transfer',
-          },
+      fetchDashboardData: async () => {
+        set({ isLoading: true, error: null })
+        try {
+          const [meRes, balancesRes, historyRes] = await Promise.all([
+            api.getMe(),
+            api.getBalances(),
+            api.getTransactionHistory(20, 0),
+          ])
 
-          {
-            id: 'activity-5',
-            type: 'deposit',
-            title: 'Deposit',
-            description:
-              'GTBank ••4021 · Monday · 14:21',
-            amount: 300000,
-            currency: 'NGN',
-            status: 'completed',
-            dateLabel: 'Monday · 14:21',
-            icon: 'deposit',
-          },
+          const user = meRes?.user || null
+          const displayName =
+            user?.first_name?.trim() ||
+            user?.email?.split('@')[0] ||
+            'User'
 
-          {
-            id: 'activity-6',
-            type: 'transfer',
-            title: 'Transfer',
-            description:
-              'Michael Ade · Monday · 10:04',
-            amount: 35000,
-            currency: 'NGN',
-            status: 'completed',
-            dateLabel: 'Monday · 10:04',
-            icon: 'transfer',
-          },
-        ],
+          const balances: WalletBalance[] = Array.isArray(balancesRes)
+            ? balancesRes.map((acc) => ({
+                currency: acc.currency as CurrencyCode,
+                balance: Number(acc.balance || 0),
+                ledgerBalance: Number(acc.balance || 0),
+                pendingBalance: 0,
+                monthlyChange: 0,
+              }))
+            : []
 
-        setSelectedCurrency: (
-          currency,
-        ) => {
+          const activities: DashboardActivity[] = Array.isArray(historyRes?.items)
+            ? historyRes.items.map(mapTransactionToActivity)
+            : []
+
           set({
-            selectedCurrency: currency,
-            emptyWalletCurrency: null,
+            user,
+            displayName,
+            balances,
+            activities,
+            isLoading: false,
+            error: null,
           })
-        },
-
-        toggleBalanceVisibility: () => {
-          set((state) => ({
-            isBalanceVisible:
-              !state.isBalanceVisible,
-          }))
-        },
-
-        setSearchQuery: (
-          query,
-        ) => {
-          set({
-            searchQuery: query,
-          })
-        },
-
-        setEmptyWalletCurrency: (
-          currency,
-        ) => {
-          set({
-            emptyWalletCurrency: currency,
-          })
-        },
-
-        startLoading: () => {
-          set({
-            isLoading: true,
-          })
-        },
-
-        finishLoading: () => {
+        } catch (err: any) {
           set({
             isLoading: false,
+            error: err?.message || 'Could not load dashboard data.',
           })
-        },
-
-        getBalance: (
-          currency,
-        ) => {
-          return get().balances.find(
-            (item) =>
-              item.currency === currency,
-          )
-        },
-      }),
-
-      {
-        name: 'pedxo-dashboard-storage',
-
-        partialize: (state) => ({
-          selectedCurrency:
-            state.selectedCurrency,
-
-          isBalanceVisible:
-            state.isBalanceVisible,
-
-          balances: state.balances,
-        }),
+        }
       },
-    ),
-  )
+
+      getBalance: (currency) => {
+        return get().balances.find((item) => item.currency === currency)
+      },
+    }),
+    {
+      name: 'pedxo-dashboard-storage',
+      partialize: (state) => ({
+        selectedCurrency: state.selectedCurrency,
+        isBalanceVisible: state.isBalanceVisible,
+      }),
+    },
+  ),
+)

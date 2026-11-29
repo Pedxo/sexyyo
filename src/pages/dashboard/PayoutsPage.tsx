@@ -18,35 +18,17 @@ interface Beneficiary {
   currency: string
 }
 
-const DEFAULT_BENEFICIARIES: Beneficiary[] = [
-  {
-    id: '1',
-    name: 'Clarissa Adeleke (Personal)',
-    type: 'bank',
-    account: '1092817462',
-    institutionOrNetwork: 'Providus Bank',
-    currency: 'NGN',
-  },
-  {
-    id: '2',
-    name: 'Clarissa Adeleke (US Checking)',
-    type: 'bank',
-    account: '****4891',
-    institutionOrNetwork: 'JPMorgan Chase',
-    currency: 'USD',
-  },
-  {
-    id: '3',
-    name: 'Cold Storage Vault',
-    type: 'crypto',
-    account: '9xWp...3kLm',
-    institutionOrNetwork: 'Solana SPL',
-    currency: 'USDC',
-  },
-]
+const STORAGE_KEY = 'pedxo_saved_beneficiaries'
 
 export default function PayoutsPage() {
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(DEFAULT_BENEFICIARIES)
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
 
@@ -70,7 +52,9 @@ export default function PayoutsPage() {
       currency: newCurrency,
     }
 
-    setBeneficiaries([created, ...beneficiaries])
+    const next = [created, ...beneficiaries]
+    setBeneficiaries(next)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     setNewName('')
     setNewAccount('')
     setNewInstitution('')
@@ -78,7 +62,9 @@ export default function PayoutsPage() {
   }
 
   const handleDelete = (id: string) => {
-    setBeneficiaries(beneficiaries.filter((b) => b.id !== id))
+    const next = beneficiaries.filter((b) => b.id !== id)
+    setBeneficiaries(next)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   }
 
   return (
@@ -117,10 +103,10 @@ export default function PayoutsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#F0F2F0]">
           <div className="space-y-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A8F8A]">
-              Daily Withdrawal Limit
+              Payout Status
             </span>
-            <p className="text-xl font-bold text-[#080C09]">$50,000.00 USD</p>
-            <p className="text-[11px] text-[#1CA045] font-semibold">$48,500.00 remaining today</p>
+            <p className="text-xl font-bold text-[#080C09]">Active</p>
+            <p className="text-[11px] text-[#1CA045] font-semibold">Subject to available wallet balance</p>
           </div>
 
           <div className="space-y-1 md:pl-6 pt-4 md:pt-0">

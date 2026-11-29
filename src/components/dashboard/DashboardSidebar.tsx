@@ -244,6 +244,10 @@ function DashboardSidebar({
             ================================================= */}
         <button
           type="button"
+          onClick={() => {
+            if (onClose) onClose()
+            navigate('/dashboard/wallets')
+          }}
           className="
             relative
             mt-3

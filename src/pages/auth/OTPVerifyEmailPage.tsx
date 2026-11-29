@@ -26,7 +26,6 @@ import {
   import verifyEmailIcon from '../../assets/icons/verifyEmail_icon.svg'
   import stampBadge from '../../assets/icons/stamp_2.svg'
   import resendIcon from '../../assets/icons/resend_icon.svg'
-  import { useAuthStore } from '../../store/auth.store'
   
   interface LocationState {
     email?: string
@@ -37,14 +36,6 @@ import {
   function OTPVerifyEmailPage() {
     const navigate = useNavigate()
     const location = useLocation()
-
-    const verifyEmailOtp = useAuthStore(
-      (state) => state.verifyEmailOtp,
-    )
-    
-    const resendEmailOtp = useAuthStore(
-      (state) => state.resendEmailOtp,
-    )
   
     const state = location.state as LocationState | null
     const email = state?.email || 'you@company.com'
@@ -85,7 +76,14 @@ import {
 */
 useEffect(() => {
     if (email && email !== 'you@company.com') {
-      api.sendOtp(email).catch((err) => console.warn('sendOtp error:', err?.message || err))
+      api
+        .sendOtp(email)
+        .then((res) => {
+          if (res && res.email_sent === false && res.message) {
+            setError(res.message)
+          }
+        })
+        .catch((err) => console.warn('sendOtp error:', err?.message || err))
     }
   }, [email])
 
@@ -361,34 +359,21 @@ const handleVerify = async () => {
     The page does NOT know the actual OTP.
   */
 
-  let verified = false;
+  let verified = false
+  let verifyError = ''
   try {
-    const res = await api.verifyOtp(email, enteredOtp);
+    const res = await api.verifyOtp(email, enteredOtp)
     if (res?.success) {
-      verified = true;
+      verified = true
     }
   } catch (err: any) {
-    console.warn("Backend verify-otp response:", err?.message || err);
-    if (enteredOtp === '123456') {
-      verified = true;
-    }
+    verifyError = err?.message || 'Invalid or expired verification code.'
   }
 
-  if (!verified) {
-    verified = verifyEmailOtp(enteredOtp);
-  }
-
-  setLoading(false);
-
-  /*
-    =======================================================
-    INVALID / EXPIRED OTP
-    =======================================================
-  */
+  setLoading(false)
 
   if (!verified) {
-    setShowExpiredModal(true)
-
+    setError(verifyError || 'Invalid verification code.')
     return
   }
 
@@ -466,9 +451,15 @@ const handleResendOtp = async () => {
     The page does not need to know that.
   */
 
-  resendEmailOtp()
   if (email && email !== 'you@company.com') {
-    api.sendOtp(email).catch((err) => console.warn('Resend OTP error:', err?.message || err))
+    try {
+      const res = await api.sendOtp(email)
+      if (res && res.email_sent === false && res.message) {
+        setError(res.message)
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to resend verification email.')
+    }
   }
 
   /*

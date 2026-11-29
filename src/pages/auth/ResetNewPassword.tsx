@@ -23,19 +23,12 @@ import ExpiredResetPasswordModal from '../../components/auth/ExpiredResetPasswor
 import OTP from '../../components/auth/otp'
 
 import stampBadge from '../../assets/icons/stamp_2.svg'
-import { useAuthStore } from '../../store/auth.store'
+import { api } from '../../services/api'
 
 
 function ResetNewPassword() {
   const navigate = useNavigate()
   const location = useLocation()
-  const verifyResetOtp = useAuthStore(
-    (state) => state.verifyResetOtp,
-  )
-  
-  const resetPassword = useAuthStore(
-    (state) => state.resetPassword,
-  )
 
   const email = location.state?.email || ''
 
@@ -131,147 +124,44 @@ function ResetNewPassword() {
       */
     
       if (!otpIsComplete) {
-        setError(
-          'Enter the 6-digit code we sent you.',
-        )
-    
+        setError('Enter the 6-digit code we sent you.')
         return
       }
-    
-      /*
-        =======================================================
-        STEP 2 — VERIFY OTP THROUGH AUTH STORE
-        =======================================================
-    
-        The page does NOT know what the correct OTP is.
-    
-        auth.store.ts handles:
-        - resetOtp
-        - resetEmail
-        - resetOtpVerified
-        - OTP verification
-      */
-    
-      const otpVerified =
-        verifyResetOtp(enteredOtp)
-    
-      /*
-        =======================================================
-        WRONG / EXPIRED OTP
-        =======================================================
-    
-        Any complete OTP that the store rejects will
-        display the existing ExpiredResetPasswordModal.
-    
-        No UI change.
-        No route change.
-      */
-    
-      if (!otpVerified) {
-        setShowExpiredModal(true)
-    
+
+      if (!email) {
+        setError('Missing email address. Please restart password reset.')
         return
       }
-    
-      /*
-        =======================================================
-        STEP 3 — VALIDATE NEW PASSWORD
-        =======================================================
-      */
-    
+
       if (!password.trim()) {
-        setError(
-          'Create a new password to continue.',
-        )
-    
+        setError('Create a new password to continue.')
         return
       }
-    
+
       if (!passwordIsValid) {
-        setError(
-          'Your new password does not meet all the requirements.',
-        )
-    
+        setError('Your new password does not meet all the requirements.')
         return
       }
-    
-      /*
-        =======================================================
-        STEP 4 — VALIDATE PASSWORD CONFIRMATION
-        =======================================================
-      */
-    
+
       if (!confirmPassword.trim()) {
-        setError(
-          'Confirm your new password to continue.',
-        )
-    
+        setError('Confirm your new password to continue.')
         return
       }
-    
-      if (
-        password !==
-        confirmPassword
-      ) {
-        setError(
-          'The passwords you entered do not match.',
-        )
-    
+
+      if (password !== confirmPassword) {
+        setError('The passwords you entered do not match.')
         return
       }
-    
-      /*
-        =======================================================
-        STEP 5 — UPDATE PASSWORD
-        =======================================================
-    
-        The OTP has already been verified by auth.store.ts.
-    
-        resetPassword() will:
-        - verify resetOtpVerified
-        - verify resetEmail matches the account
-        - update accountPassword
-        - invalidate resetOtpVerified
-        - sign the user out
-      */
-    
+
       setLoading(true)
-    
-      await new Promise((resolve) =>
-        setTimeout(resolve, 900),
-      )
-    
-      const passwordReset =
-        resetPassword(password)
-    
-      setLoading(false)
-    
-      /*
-        =======================================================
-        PASSWORD RESET FAILED
-        =======================================================
-    
-        This normally means the reset session is no longer
-        valid or the email does not match the account.
-      */
-    
-      if (!passwordReset) {
-        setError(
-          'Your reset session is no longer valid. Please request a new reset link.',
-        )
-    
-        return
+      try {
+        await api.resetPassword(email.trim().toLowerCase(), enteredOtp, password)
+        setShowSuccessModal(true)
+      } catch (err: any) {
+        setError(err?.message || 'Failed to reset password. Check your code and try again.')
+      } finally {
+        setLoading(false)
       }
-    
-      /*
-        =======================================================
-        SUCCESS
-        =======================================================
-    
-        Keep the existing UpdatePasswordModal.
-      */
-    
-      setShowSuccessModal(true)
     }
 
   /*

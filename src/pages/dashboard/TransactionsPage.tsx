@@ -28,89 +28,8 @@ interface TransactionItem {
   created_at: string
 }
 
-const DEFAULT_TRANSACTIONS: TransactionItem[] = [
-  {
-    id: 1,
-    payment_ref: 'CHK-2026-0842-X9',
-    amount: -1064.25,
-    currency: 'USD',
-    type: 'CHECKOUT',
-    status: 'SUCCESSFUL',
-    narration: 'Payment to Pedxo Talent Cloud · INV-2026-0842',
-    description: 'Debited USD 1,064.25 for checkout',
-    initiator_name: 'Clarissa Adeleke',
-    recipient_name: 'Pedxo Talent Cloud',
-    created_at: '2026-08-06T22:48:15Z',
-  },
-  {
-    id: 2,
-    payment_ref: 'DEP-98214-SOL',
-    amount: 1500.0,
-    currency: 'USDC',
-    type: 'DEPOSIT',
-    status: 'SUCCESSFUL',
-    narration: 'Crypto deposit via Solana SPL',
-    description: 'Credited 1,500.00 USDC to wallet',
-    initiator_name: 'Solana SPL Rail',
-    recipient_name: 'Clarissa Adeleke',
-    created_at: '2026-08-05T14:12:00Z',
-  },
-  {
-    id: 3,
-    payment_ref: 'TRF-58192-NGN',
-    amount: -250000.0,
-    currency: 'NGN',
-    type: 'TRANSFER',
-    status: 'SUCCESSFUL',
-    narration: 'Internal transfer to Michael Chen',
-    description: 'Sent ₦250,000.00 to Michael Chen',
-    initiator_name: 'Clarissa Adeleke',
-    recipient_name: 'Michael Chen',
-    created_at: '2026-08-04T10:30:22Z',
-  },
-  {
-    id: 4,
-    payment_ref: 'DEP-77182-PROV',
-    amount: 1200000.0,
-    currency: 'NGN',
-    type: 'DEPOSIT',
-    status: 'SUCCESSFUL',
-    narration: 'Bank deposit via Providus Bank',
-    description: 'Credited ₦1,200,000.00 to NGN wallet',
-    initiator_name: 'Providus Bank',
-    recipient_name: 'Clarissa Adeleke',
-    created_at: '2026-08-02T16:45:00Z',
-  },
-  {
-    id: 5,
-    payment_ref: 'WTH-66129-USD',
-    amount: -500.0,
-    currency: 'USD',
-    type: 'PAYOUT',
-    status: 'SUCCESSFUL',
-    narration: 'Payout to JPMorgan Chase (*4891)',
-    description: 'Withdrawal of $500.00 to JPMorgan Chase',
-    initiator_name: 'Clarissa Adeleke',
-    recipient_name: 'JPMorgan Chase (*4891)',
-    created_at: '2026-08-01T09:20:10Z',
-  },
-  {
-    id: 6,
-    payment_ref: 'DEP-44910-USDT',
-    amount: 8450.0,
-    currency: 'USDT',
-    type: 'DEPOSIT',
-    status: 'SUCCESSFUL',
-    narration: 'USDT Top-up via Polygon PoS',
-    description: 'Credited 8,450.00 USDT to wallet',
-    initiator_name: 'Polygon Rail',
-    recipient_name: 'Clarissa Adeleke',
-    created_at: '2026-07-29T18:05:44Z',
-  },
-]
-
 export default function TransactionsPage() {
-  const [transactions, setTransactions] = useState<TransactionItem[]>(DEFAULT_TRANSACTIONS)
+  const [transactions, setTransactions] = useState<TransactionItem[]>([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedType, setSelectedType] = useState('ALL')
@@ -122,13 +41,12 @@ export default function TransactionsPage() {
     setLoading(true)
     try {
       const res = await api.getTransactionHistory(50, 0)
-      if (res && Array.isArray(res.items) && res.items.length > 0) {
-        // Map backend items
+      if (res && Array.isArray(res.items)) {
         const mapped: TransactionItem[] = res.items.map((item: any) => ({
           id: item.id,
           payment_ref: item.payment_ref,
-          amount: item.amount,
-          currency: item.narration?.includes('NGN') ? 'NGN' : item.narration?.includes('GBP') ? 'GBP' : 'USD',
+          amount: Number(item.amount || 0),
+          currency: item.currency || 'USD',
           type: item.type === 'DEPOSIT' ? 'DEPOSIT' : item.type === 'PAYOUT' ? (item.description?.includes('checkout') ? 'CHECKOUT' : 'PAYOUT') : 'TRANSFER',
           status: item.status || 'SUCCESSFUL',
           narration: item.narration,
@@ -137,14 +55,10 @@ export default function TransactionsPage() {
           recipient_name: item.recipient_name,
           created_at: item.created_at || new Date().toISOString(),
         }))
-
-        // Merge with defaults so user always has rich data
-        const merged = [...mapped, ...DEFAULT_TRANSACTIONS]
-        const unique = Array.from(new Map(merged.map((m) => [m.payment_ref, m])).values())
-        setTransactions(unique)
+        setTransactions(mapped)
       }
     } catch (err) {
-      console.warn('Could not load remote history, using local defaults:', err)
+      console.warn('Could not load remote history:', err)
     } finally {
       setLoading(false)
     }
@@ -450,10 +364,27 @@ export default function TransactionsPage() {
 
                       {/* Status */}
                       <td className="py-4 pl-3 pr-6 text-right">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F7ED] px-2.5 py-0.5 text-[10px] font-bold text-[#1CA045]">
-                          <CheckCircle2 size={11} />
-                          <span>Successful</span>
-                        </span>
+                        {(() => {
+                          const st = (t.status || 'SUCCESSFUL').toUpperCase()
+                          const badgeClass =
+                            st === 'FAILED'
+                              ? 'bg-rose-50 text-rose-700'
+                              : st === 'PENDING'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-[#E8F7ED] text-[#1CA045]'
+                          const label =
+                            st === 'FAILED'
+                              ? 'Failed'
+                              : st === 'PENDING'
+                              ? 'Pending'
+                              : 'Successful'
+                          return (
+                            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeClass}`}>
+                              <CheckCircle2 size={11} />
+                              <span>{label}</span>
+                            </span>
+                          )
+                        })()}
                       </td>
                     </tr>
                   )

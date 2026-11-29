@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import type { WalletBalance } from '../../types/dashboard'
 
 import {
@@ -38,6 +39,7 @@ function createEmptyBalance(
 
 
 function BalanceCard() {
+  const navigate = useNavigate()
   const selectedCurrency = useDashboardStore((state) => state.selectedCurrency,)
   const balances = useDashboardStore((state) => state.balances,)
   const isBalanceVisible = useDashboardStore((state) => state.isBalanceVisible,)
@@ -103,6 +105,18 @@ function BalanceCard() {
   MASKED BALANCE
   =========================================================
   */
+  const totalUsdApprox = balances.reduce((sum, w) => {
+    const rate =
+      w.currency === 'NGN'
+        ? 1 / 1486.2
+        : w.currency === 'GBP'
+        ? 1 / 0.7874
+        : w.currency === 'EUR'
+        ? 1 / 0.9255
+        : 1
+    return sum + Number(w.balance || 0) * rate
+  }, 0)
+
   const maskedBalance =
     '••••••••'
 
@@ -286,7 +300,7 @@ function BalanceCard() {
               sm:block
             "
           >
-            ≈ $28,661 TOTAL
+            ≈ ${Math.round(totalUsdApprox).toLocaleString('en-US')} TOTAL
           </div>
 
         </div>
@@ -303,11 +317,7 @@ function BalanceCard() {
               currency={
                 selectedCurrency
               }
-              onFund={() => {
-                console.log(
-                  `Fund ${selectedCurrency} wallet`,
-                )
-              }}
+              onFund={() => navigate('/dashboard/wallets')}
             />
 
           </div>

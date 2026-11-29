@@ -723,6 +723,11 @@ export const useAuthStore = create<AuthStore>()(
 
     {
       name: 'pedxo-auth-storage',
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+        emailVerified: state.emailVerified,
+      }),
     },
   ),
 )

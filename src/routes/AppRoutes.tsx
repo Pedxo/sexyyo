@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, useNavigate } from 'react-router'
 
 import ConfirmPIN from '../pages/auth/ConfirmPIN'
 import CreateAccountPage from '../pages/auth/CreateAccountPage'
@@ -26,6 +26,25 @@ import SettingsPage from '../pages/dashboard/SettingsPage'
 import ProtectedRoute from '../components/auth/ProtectedRoute'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 
+function GetStartedWrapper() {
+  const navigate = useNavigate()
+  return (
+    <GetStartedPage
+      onCreateAccount={() => navigate('/create-account')}
+    />
+  )
+}
+
+function CreateAccountWrapper() {
+  const navigate = useNavigate()
+  return (
+    <CreateAccountPage
+      onBack={() => navigate('/get-started')}
+      onSignIn={() => navigate('/sign-in')}
+    />
+  )
+}
+
 const router =
   createBrowserRouter([
     {
@@ -43,7 +62,13 @@ const router =
 
     {
       path: '/checkout',
-      Component: CheckoutPage,
+      Component: ProtectedRoute,
+      children: [
+        {
+          index: true,
+          Component: CheckoutPage,
+        },
+      ],
     },
 
     {
@@ -63,30 +88,12 @@ const router =
 
     {
       path: '/get-started',
-      element: (
-        <GetStartedPage
-          onCreateAccount={() => {
-            window.location.href =
-              '/create-account'
-          }}
-        />
-      ),
+      Component: GetStartedWrapper,
     },
 
     {
       path: '/create-account',
-      element: (
-        <CreateAccountPage
-          onBack={() => {
-            window.location.href =
-              '/get-started'
-          }}
-          onSignIn={() => {
-            window.location.href =
-              '/sign-in'
-          }}
-        />
-      ),
+      Component: CreateAccountWrapper,
     },
 
     {
@@ -161,6 +168,11 @@ const router =
           ],
         },
       ],
+    },
+
+    {
+      path: '*',
+      element: <Navigate to="/" replace />,
     },
   ])
 
