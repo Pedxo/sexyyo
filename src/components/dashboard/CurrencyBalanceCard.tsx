@@ -74,18 +74,26 @@ function CurrencyBalanceCard({
           text-[#6E736E]
         "
       >
-        <CountryFlag
-          countryCode={
-            definition.countryCode
-          }
-          countryName={
-            definition.countryName
-          }
-          className="
-            h-[11px]
-            w-[16px]
-          "
-        />
+        {definition.icon ? (
+          <img
+            src={definition.icon}
+            alt={currency}
+            className="h-[16px] w-[16px] shrink-0 object-contain"
+          />
+        ) : (
+          <CountryFlag
+            countryCode={
+              definition.countryCode
+            }
+            countryName={
+              definition.countryName
+            }
+            className="
+              h-[11px]
+              w-[16px]
+            "
+          />
+        )}
 
         <span>
           {currency}
