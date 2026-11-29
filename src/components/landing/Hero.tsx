@@ -101,7 +101,7 @@ function Hero(){
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">
-           <Link to="/create-account">
+           <Link to="/onboarding/step-1">
               <Button className="rounded-[12px] px-5 py-3">
                 Open your wallet
                 <ArrowRight size={13} />

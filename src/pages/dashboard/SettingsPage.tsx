@@ -276,6 +276,7 @@ export default function SettingsPage() {
               className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-semibold text-[#080C09] outline-none"
             >
               <option value="NGN">🇳🇬 Nigerian Naira (NGN)</option>
+              <option value="USD">🇺🇸 US Dollar (USD)</option>
               <option value="GBP">🇬🇧 British Pound (GBP)</option>
               <option value="EUR">🇪🇺 Euro (EUR)</option>
               <option value="USDT">🪙 Tether (USDT)</option>

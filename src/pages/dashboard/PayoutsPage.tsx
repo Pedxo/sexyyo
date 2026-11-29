@@ -249,6 +249,7 @@ export default function PayoutsPage() {
                   className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs font-semibold text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 >
                                     <option value="NGN">NGN (₦)</option>
+                <option value="USD">USD ($)</option>
                   <option value="GBP">GBP (£)</option>
                   <option value="EUR">EUR (€)</option>
                   <option value="USDT">USDT (₮)</option>

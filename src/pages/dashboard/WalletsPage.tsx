@@ -42,6 +42,19 @@ const WALLETS_DATA: WalletCardData[] = [
     details: [],
   },
   {
+    currency: 'USD',
+    name: 'US Dollar Wallet',
+    symbol: '$',
+    flag: '🇺🇸',
+    accountHolder: 'Victor Chukwuma',
+    accountNumber: '210328641937',
+    bankName: 'Lead Bank',
+    details: [
+      ['ACH / Wire routing', '101019644'],
+      ['Bank address', '1801 Main St., Kansas City, MO 64108'],
+    ],
+  },
+  {
     currency: 'GBP',
     name: 'British Pound Wallet',
     symbol: '£',
@@ -165,7 +178,7 @@ export default function WalletsPage() {
         {WALLETS_DATA.map((w) => {
           const remoteAccount = wallets.find((a) => a.currency.toUpperCase() === w.currency.toUpperCase())
           const balance = remoteAccount ? Number(remoteAccount.balance || 0) : 0
-          const accNum = remoteAccount?.account_number || 'Provisioning...'
+          const accNum = w.accountNumber
 
           return (
             <div

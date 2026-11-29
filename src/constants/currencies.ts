@@ -2,7 +2,8 @@ import { countries } from 'countries-list'
 import {currencies as isoCurrencies,} from 'countries-list/currencies'
 import type {TCurrencyCode,} from 'countries-list'
 
-// import usdcIcon from '../assets/icons/usdcIcon.svg'
+import usdcIcon from '../assets/icons/usdcIcon.svg'
+import usdtIcon from '../assets/icons/usdtIcon.svg'
 
 /*
 =========================================================
@@ -356,11 +357,9 @@ existing CountryFlag component can render a real country
 flag. EUR itself is multinational.
 */
 
-if (countries.DE) {
-  currencyCountryMap.EUR = {
-    countryCode: 'DE',
-    countryName: countries.DE.name,
-  }
+currencyCountryMap.EUR = {
+  countryCode: 'EU',
+  countryName: 'European Union',
 }
 
 /*
@@ -457,6 +456,7 @@ const cryptoCurrencyDefinitions:
     locale: 'en-US',
     isCrypto: true,
     isWithdrawn: false,
+    icon: usdtIcon,
   },
 
   USDC: {
@@ -474,8 +474,8 @@ const cryptoCurrencyDefinitions:
     isCrypto: true,
     isWithdrawn: false,
   
-    // icon: usdcIcon,
-    // iconColor: '#080C09',
+    icon: usdcIcon,
+    iconColor: '#080C09',
   },
 
   BTC: {
