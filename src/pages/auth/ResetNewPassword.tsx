@@ -24,6 +24,7 @@ import OTP from '../../components/auth/otp'
 
 import stampBadge from '../../assets/icons/stamp_2.svg'
 import { api } from '../../services/api'
+import { getPasswordChecks } from '../../utils/credentialValidation'
 
 
 function ResetNewPassword() {
@@ -140,6 +141,12 @@ function ResetNewPassword() {
 
       if (!passwordIsValid) {
         setError('Your new password does not meet all the requirements.')
+        return
+      }
+
+      const strongCheck = getPasswordChecks(password, { email })
+      if (!strongCheck.isValid) {
+        setError(strongCheck.error || 'Please choose a stronger password.')
         return
       }
 

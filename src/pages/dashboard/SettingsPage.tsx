@@ -8,6 +8,7 @@ import {
   Smartphone,
 } from 'lucide-react'
 import { api, type ApiUser } from '../../services/api'
+import { validateStrongPin } from '../../utils/credentialValidation'
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'security' | 'profile' | 'preferences'>('security')
@@ -46,8 +47,9 @@ export default function SettingsPage() {
     setPinError(null)
     setPinSuccess(null)
 
-    if (newPin.length !== 6 || !/^\d+$/.test(newPin)) {
-      setPinError('PIN must be exactly 6 numeric digits.')
+    const pinValidationError = validateStrongPin(newPin)
+    if (pinValidationError) {
+      setPinError(pinValidationError)
       return
     }
 

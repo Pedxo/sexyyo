@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Circle,
 } from 'lucide-react'
 
 import Logo from '../../components/ui/Logo'
@@ -24,6 +25,10 @@ import VerifyEmail from '../../components/auth/VerifyEmail';
 import verifyEmailIcon from "../../assets/icons/sendEmail.svg";
 import { useAuthStore } from '../../store/auth.store'
 import { api } from '../../services/api'
+import {
+  getPasswordChecks,
+  validateStrongPin,
+} from '../../utils/credentialValidation'
 
 interface CreateAccountPageProps {
   onBack?: () => void
@@ -43,12 +48,25 @@ function CreateAccountPage({
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [transactionPin, setTransactionPin] = useState('')
+  const [confirmTransactionPin, setConfirmTransactionPin] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [otpWarning, setOtpWarning] = useState('')
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false)
+
+  const passwordChecks = getPasswordChecks(password, {
+    email,
+    firstName,
+    lastName,
+  })
+  const passwordsMismatch =
+    Boolean(confirmPassword) && password !== confirmPassword
+  const pinsMismatch =
+    Boolean(confirmTransactionPin) && transactionPin !== confirmTransactionPin
 
   /*
     =========================================================
@@ -58,6 +76,7 @@ function CreateAccountPage({
 
     const handleSubmit = async () => {
       setError('')
+      setOtpWarning('')
     
       if (!firstName.trim()) {
         setError('Please enter your first name.')
@@ -79,13 +98,27 @@ function CreateAccountPage({
         return
       }
     
-      if (password.length < 8) {
-        setError('Your password must be at least 8 characters.')
+      if (!passwordChecks.isValid) {
+        setError(
+          passwordChecks.error ||
+            'Your password does not meet all security requirements.',
+        )
         return
       }
 
-      if (!transactionPin.trim() || transactionPin.trim().length !== 6) {
-        setError('Enter a 6-digit transaction PIN for wallet security.')
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.')
+        return
+      }
+
+      const pinError = validateStrongPin(transactionPin.trim())
+      if (pinError) {
+        setError(pinError)
+        return
+      }
+
+      if (transactionPin !== confirmTransactionPin) {
+        setError('Transaction PINs do not match.')
         return
       }
     
@@ -109,19 +142,14 @@ function CreateAccountPage({
         if (res?.token) {
           api.setToken(res.token)
         }
+        if (res?.email_sent === false && res?.otp_message) {
+          setOtpWarning(res.otp_message)
+        }
       } catch (err: any) {
         console.warn('Registration response:', err?.message || err)
-        if (err?.message && !err.message.includes('already exists')) {
-          setError(err.message)
-          setLoading(false)
-          return
-        }
-      }
-
-      try {
-        await api.sendOtp(email.trim().toLowerCase())
-      } catch (err: any) {
-        console.warn('Send OTP attempt:', err?.message || err)
+        setError(err?.message || 'Unable to create account. Please try again.')
+        setLoading(false)
+        return
       }
 
       createAccount(
@@ -154,7 +182,9 @@ function CreateAccountPage({
   
       navigate('/otp-verify-email', {
         state: {
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
+          otpAlreadySent: true,
+          otpWarning,
         },
       })
     }
@@ -439,19 +469,78 @@ function CreateAccountPage({
               <PasswordInput
                 value={password}
                 onChange={setPassword}
+                showPasswordHint={false}
               />
 
-              <AuthInput
-                label="6-Digit Transaction PIN"
-                type="password"
-                maxLength={6}
-                value={transactionPin}
-                onChange={(event) =>
-                  setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
-                }
-                placeholder="••••••"
-                helperText="6 numbers used to authorize payments & transfers."
-              />
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] px-3.5 py-2.5 text-[11px]">
+                {[
+                  { ok: passwordChecks.minLength, label: '8+ characters' },
+                  { ok: passwordChecks.hasUpper, label: 'Uppercase letter' },
+                  { ok: passwordChecks.hasLower, label: 'Lowercase letter' },
+                  { ok: passwordChecks.hasNumber, label: 'At least 1 number' },
+                  { ok: passwordChecks.hasSpecial, label: 'Special char (!@#$)' },
+                  { ok: passwordChecks.notCommonOrPersonal, label: 'No common/name' },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`flex items-center gap-1.5 ${
+                      item.ok ? 'text-[#1CA045] font-medium' : 'text-[#6E736E]'
+                    }`}
+                  >
+                    {item.ok ? <Check size={12} /> : <Circle size={10} />}
+                    <span>{item.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <PasswordInput
+                  label="Confirm password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  showPasswordHint={false}
+                />
+                {passwordsMismatch && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rose-600">
+                    Passwords do not match.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <AuthInput
+                  label="6-Digit Transaction PIN"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={transactionPin}
+                  onChange={(event) =>
+                    setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                  }
+                  placeholder="••••••"
+                />
+
+                <AuthInput
+                  label="Confirm PIN"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={confirmTransactionPin}
+                  onChange={(event) =>
+                    setConfirmTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                  }
+                  placeholder="••••••"
+                />
+              </div>
+              <p className="-mt-2 text-[11px] text-pedxo-gray">
+                Avoid easy PINs like 123456, 111111, or repeated digits.
+              </p>
+              {pinsMismatch && (
+                <p className="-mt-2 text-[11px] font-medium text-rose-600">
+                  Transaction PINs do not match.
+                </p>
+              )}
 
               {/* Terms */}
 
@@ -745,20 +834,80 @@ function CreateAccountPage({
           <PasswordInput
             value={password}
             onChange={setPassword}
+            showPasswordHint={false}
           />
 
-          <AuthInput
-            label="6-Digit Transaction PIN"
-            type="password"
-            maxLength={6}
-            value={transactionPin}
-            onChange={(event) =>
-              setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
-            }
-            placeholder="••••••"
-            helperText="6 numbers for transactions."
-            className="text-[11px]"
-          />
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] px-3 py-2 text-[10px]">
+            {[
+              { ok: passwordChecks.minLength, label: '8+ characters' },
+              { ok: passwordChecks.hasUpper, label: 'Uppercase letter' },
+              { ok: passwordChecks.hasLower, label: 'Lowercase letter' },
+              { ok: passwordChecks.hasNumber, label: 'At least 1 number' },
+              { ok: passwordChecks.hasSpecial, label: 'Special char (!@#$)' },
+              { ok: passwordChecks.notCommonOrPersonal, label: 'No common/name' },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className={`flex items-center gap-1 ${
+                  item.ok ? 'text-[#1CA045] font-medium' : 'text-[#6E736E]'
+                }`}
+              >
+                {item.ok ? <Check size={11} /> : <Circle size={9} />}
+                <span>{item.label}</span>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <PasswordInput
+              label="Confirm password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              showPasswordHint={false}
+            />
+            {passwordsMismatch && (
+              <p className="mt-1 text-[10px] font-medium text-rose-600">
+                Passwords do not match.
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <AuthInput
+              label="Transaction PIN"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              value={transactionPin}
+              onChange={(event) =>
+                setTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+              }
+              placeholder="••••••"
+              className="text-[11px]"
+            />
+
+            <AuthInput
+              label="Confirm PIN"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              value={confirmTransactionPin}
+              onChange={(event) =>
+                setConfirmTransactionPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+              }
+              placeholder="••••••"
+              className="text-[11px]"
+            />
+          </div>
+          <p className="-mt-2 text-[10px] text-pedxo-gray">
+            Avoid easy PINs like 123456 or 111111.
+          </p>
+          {pinsMismatch && (
+            <p className="-mt-2 text-[10px] font-medium text-rose-600">
+              Transaction PINs do not match.
+            </p>
+          )}
 
           {/* Terms */}
 

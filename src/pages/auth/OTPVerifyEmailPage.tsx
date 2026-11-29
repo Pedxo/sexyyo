@@ -30,6 +30,8 @@ import {
   interface LocationState {
     email?: string
     expired?: boolean
+    otpAlreadySent?: boolean
+    otpWarning?: string
   }
   
   
@@ -51,7 +53,7 @@ import {
     const [activeIndex, setActiveIndex] = useState(0)
     const [loading, setLoading] = useState(false)
 
-    const [error, setError] = useState('')
+    const [error, setError] = useState(state?.otpWarning || '')
     const [showVerifiedModal, setShowVerifiedModal] = useState(false)
     const [showExpiredModal, setShowExpiredModal] = useState(Boolean(state?.expired),)
 
@@ -66,6 +68,7 @@ import {
     */
     const [resendSeconds, setResendSeconds] = useState(34)
     const inputRefs = useRef<Array<HTMLInputElement | null>>([])
+    const initialSendTriggeredRef = useRef(false)
 
     /*
   ===============================================
@@ -75,7 +78,14 @@ import {
   Starts automatically when the OTP page renders.
 */
 useEffect(() => {
+    if (state?.otpAlreadySent) {
+      return
+    }
+    if (initialSendTriggeredRef.current) {
+      return
+    }
     if (email && email !== 'you@company.com') {
+      initialSendTriggeredRef.current = true
       api
         .sendOtp(email)
         .then((res) => {
@@ -85,7 +95,7 @@ useEffect(() => {
         })
         .catch((err) => console.warn('sendOtp error:', err?.message || err))
     }
-  }, [email])
+  }, [email, state?.otpAlreadySent])
 
 useEffect(() => {
     if (resendSeconds <= 0) {
@@ -452,6 +462,7 @@ const handleResendOtp = async () => {
   */
 
   if (email && email !== 'you@company.com') {
+    setError('')
     try {
       const res = await api.sendOtp(email)
       if (res && res.email_sent === false && res.message) {

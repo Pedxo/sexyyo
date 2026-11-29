@@ -24,6 +24,8 @@ export interface ApiAccount {
 export interface AuthResponse {
   message: string;
   token: string;
+  email_sent?: boolean;
+  otp_message?: string;
   user: ApiUser;
   accounts: ApiAccount[];
 }
