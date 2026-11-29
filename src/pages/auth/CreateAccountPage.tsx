@@ -1,3 +1,4 @@
+import GoogleAuthModal from '../../components/auth/GoogleAuthModal'
 import { useState} from 'react'
 import { useNavigate} from 'react-router';
 
@@ -16,8 +17,7 @@ import SocialButton from '../../components/auth/SocialButton'
 import ValidationMessage from '../../components/auth/ValidationMessage'
 
 import googleIcon from '../../assets/icons/Google_icon.svg'
-//import githubIcon from '../../assets/icons/GitIcon_whiteBG.svg'
-import githubIcon from '../../assets/icons/GitIcon_darkBG.svg';
+//import githubIcon from '../../assets/icons/GitIcon_darkBG.svg';
 import EmailIcon from "../../assets/icons/email.svg";
 import stampBadge from "../../assets/icons/stamp_2.svg"
 import VerifyEmail from '../../components/auth/VerifyEmail';
@@ -43,7 +43,8 @@ function CreateAccountPage({
   const [password, setPassword] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('');
+  const [error, setError] = useState('')
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false)
 
 
@@ -483,16 +484,11 @@ function CreateAccountPage({
                 limits
               </p>
 
-              <SocialButton icon={googleIcon}>
+              <SocialButton icon={googleIcon} onClick={() => setShowGoogleModal(true)}>
                 Continue with Google
               </SocialButton>
 
-              <SocialButton
-                icon={githubIcon}
-                dark
-              >
-                Continue with Github
-              </SocialButton>
+              
 
               <p
                 className="
@@ -760,16 +756,11 @@ function CreateAccountPage({
 
           {/* Social */}
 
-          <SocialButton icon={googleIcon}>
+          <SocialButton icon={googleIcon} onClick={() => setShowGoogleModal(true)}>
             Continue with Google
           </SocialButton>
 
-          <SocialButton
-            icon={githubIcon}
-            dark
-          >
-            Continue with Github
-          </SocialButton>
+          
 
           <p
             className="
@@ -804,7 +795,15 @@ function CreateAccountPage({
           loading={loading}
           />
         )}
-     </main>
+       <GoogleAuthModal
+        isOpen={showGoogleModal}
+        onClose={() => setShowGoogleModal(false)}
+        onSuccess={() => {
+          setShowGoogleModal(false);
+          navigate('/dashboard');
+        }}
+      />
+    </main>
      )
     }
 

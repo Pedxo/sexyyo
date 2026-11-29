@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 
 import ConfirmPIN from '../pages/auth/ConfirmPIN'
 import CreateAccountPage from '../pages/auth/CreateAccountPage'
@@ -29,6 +29,10 @@ const router =
   createBrowserRouter([
     {
       path: '/',
+      element: <Navigate to="/sign-in" replace />,
+    },
+    {
+      path: '/landing',
       Component: LandingPage,
     },
 

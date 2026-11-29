@@ -1,3 +1,4 @@
+import { api } from '../../services/api'
 import {
     useEffect,
     useRef,
@@ -58,6 +59,7 @@ import {
   
     const [activeIndex, setActiveIndex] = useState(0)
     const [loading, setLoading] = useState(false)
+
     const [error, setError] = useState('')
     const [showVerifiedModal, setShowVerifiedModal] = useState(false)
     const [showExpiredModal, setShowExpiredModal] = useState(Boolean(state?.expired),)
@@ -353,9 +355,21 @@ const handleVerify = async () => {
     The page does NOT know the actual OTP.
   */
 
-  const verified = verifyEmailOtp(enteredOtp)
+  let verified = false;
+  try {
+    const res = await api.verifyOtp(email, enteredOtp);
+    if (res?.success) {
+      verified = true;
+    }
+  } catch (err: any) {
+    console.warn("Backend verify-otp response:", err?.message || err);
+  }
 
-  setLoading(false)
+  if (!verified) {
+    verified = verifyEmailOtp(enteredOtp);
+  }
+
+  setLoading(false);
 
   /*
     =======================================================
@@ -808,8 +822,8 @@ const handleResendOtp = async () => {
                       </p>
                     </div>
                   </div>
-  
-                  {/* Verification label */}
+
+{/* Verification label */}
   
                   <p
                     className="

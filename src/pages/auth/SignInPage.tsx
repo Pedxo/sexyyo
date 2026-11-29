@@ -1,11 +1,10 @@
+import GoogleAuthModal from '../../components/auth/GoogleAuthModal'
 import {useEffect, useState} from 'react'
 
 import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Mail,
-  Phone,
 } from 'lucide-react'
 
 import {useNavigate} from 'react-router'
@@ -19,7 +18,6 @@ import SocialButton from '../../components/auth/SocialButton'
 import AccountLockModal from './AccountLockModal'
 import EmailIcon from "../../assets/icons/email.svg";
 import googleIcon from '../../assets/icons/Google_icon.svg'
-import githubIcon from '../../assets/icons/GitIcon_darkBG.svg';
 import ValidationMessage from '../../components/auth/ValidationMessage';
 import stampBadge from "../../assets/icons/stamp_2.svg";
 import { useAuthStore } from '../../store/auth.store'
@@ -62,6 +60,7 @@ function SignInPage() {
 
   const [submitted, setSubmitted] = useState(false)
   const [wrongPassword, setWrongPassword] = useState(false)
+  const [showGoogleModal, setShowGoogleModal] = useState(false)
 
   // store
   const lockedUntil = useAuthStore((state) => state.lockedUntil,)
@@ -78,8 +77,6 @@ function SignInPage() {
     MOBILE LOGIN TAB
     =========================================================
   */
-
-  const [loginMethod, setLoginMethod] = useState<'email' | 'phone'>('email')
 
   /*
     =========================================================
@@ -286,24 +283,7 @@ function SignInPage() {
     navigate('/forgot-password')
   }
 
-  /*
-    =========================================================
-    MOBILE TAB
-    =========================================================
-  */
-
-  const handleLoginMethodChange = (
-    method: 'email' | 'phone',
-  ) => {
-    setLoginMethod(method)
-
-    /*
-      Clear validation when switching methods.
-    */
-
-    setSubmitted(false)
-    setWrongPassword(false)
-  }
+  
 
   /*
     =========================================================
@@ -573,7 +553,10 @@ function SignInPage() {
                   text-[14px]
                   font-medium
                   shadow-sm
+                  cursor-pointer
+                  hover:bg-gray-50
                 "
+                onClick={() => navigate('/create-account')}
               >
                 <img src={EmailIcon} alt="email"/>
 
@@ -824,6 +807,7 @@ function SignInPage() {
 
                 <SocialButton
                   icon={googleIcon}
+                  onClick={() => setShowGoogleModal(true)}
                 >
                   Continue with Google
                 </SocialButton>
@@ -832,14 +816,7 @@ function SignInPage() {
                     GITHUB
                     ================================================= */}
 
-                <div className="mt-3">
-                  <SocialButton
-                    icon={githubIcon}
-                    dark
-                  >
-                    Continue with GitHub
-                  </SocialButton>
-                </div>
+                
 
                 {/* =================================================
                     CREATE ACCOUNT
@@ -995,117 +972,6 @@ function SignInPage() {
 
           {!showLockModal && (
             <>
-              {/* =================================================
-                  EMAIL / PHONE TAB
-                  ================================================= */}
-
-              <div
-                className="
-                  mt-7
-                  w-full
-                  max-w-[342px]
-                  rounded-full
-                  border
-                  border-[#E2E6E2]
-                  bg-[#F0F3EF]
-                  p-1
-                "
-              >
-                <div
-                  className="
-                    flex
-                    h-[46px]
-                    w-full
-                    items-center
-                    rounded-full
-                  "
-                >
-                  {/* EMAIL */}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleLoginMethodChange(
-                        'email',
-                      )
-                    }
-                    className={`
-                      flex
-                      h-full
-                      flex-1
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-full
-                      text-[12px]
-                      font-medium
-                      transition-all
-
-                      ${
-                        loginMethod === 'email'
-                          ? `
-                            bg-white
-                            text-[#080C09]
-                            shadow-sm
-                          `
-                          : `
-                            text-[#6E736E]
-                          `
-                      }
-                    `}
-                  >
-                    <Mail
-                      size={15}
-                      strokeWidth={1.8}
-                    />
-
-                    Email
-                  </button>
-
-                  {/* PHONE */}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleLoginMethodChange(
-                        'phone',
-                      )
-                    }
-                    className={`
-                      flex
-                      h-full
-                      flex-1
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-full
-                      text-[12px]
-                      font-medium
-                      transition-all
-
-                      ${
-                        loginMethod === 'phone'
-                          ? `
-                            bg-white
-                            text-[#080C09]
-                            shadow-sm
-                          `
-                          : `
-                            text-[#6E736E]
-                          `
-                      }
-                    `}
-                  >
-                    <Phone
-                      size={15}
-                      strokeWidth={1.8}
-                    />
-
-                    Phone
-                  </button>
-                </div>
-              </div>
-
               {/* =================================================
                   FORM
                   ================================================= */}
@@ -1357,14 +1223,7 @@ function SignInPage() {
                   GITHUB
                   ================================================= */}
 
-              <div className="mt-3">
-                <SocialButton
-                  icon={githubIcon}
-                  dark
-                >
-                  Continue with GitHub
-                </SocialButton>
-              </div>
+              
 
               {/* =================================================
                   CREATE ACCOUNT
@@ -1412,6 +1271,15 @@ function SignInPage() {
           />
         )}
       </section>
+      <GoogleAuthModal
+        isOpen={showGoogleModal}
+        onClose={() => setShowGoogleModal(false)}
+        onSuccess={() => {
+          unlockAccount();
+          setShowGoogleModal(false);
+          navigate('/dashboard');
+        }}
+      />
     </main>
   )
 }
