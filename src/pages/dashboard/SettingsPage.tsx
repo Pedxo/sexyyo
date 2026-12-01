@@ -278,7 +278,6 @@ export default function SettingsPage() {
               <option value="NGN">🇳🇬 Nigerian Naira (NGN)</option>
               <option value="USD">🇺🇸 US Dollar (USD)</option>
               <option value="GBP">🇬🇧 British Pound (GBP)</option>
-              <option value="EUR">🇪🇺 Euro (EUR)</option>
               <option value="USDT">🪙 Tether (USDT)</option>
               <option value="USDC">🪙 USD Coin (USDC)</option>
             </select>

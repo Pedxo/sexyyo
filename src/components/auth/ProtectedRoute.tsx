@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { api } from '../../services/api'
+import { CHECKOUT_RESUME_KEY, checkoutDestination } from '../../routes/checkoutResume'
 
 export default function ProtectedRoute() {
+  const location = useLocation()
+  const checkout = location.pathname === '/checkout' ? checkoutDestination(location.search) : null
   const token = api.getToken()
   const [status, setStatus] = useState<'checking' | 'valid' | 'invalid'>(
     token ? 'checking' : 'invalid',
   )
 
   useEffect(() => {
-    if (!token) {
-      setStatus('invalid')
-      return
-    }
+    if (!token) return
 
     let cancelled = false
     api
@@ -30,8 +30,12 @@ export default function ProtectedRoute() {
     }
   }, [token])
 
+  useEffect(() => {
+    if (checkout) sessionStorage.setItem(CHECKOUT_RESUME_KEY, checkout)
+  }, [checkout])
+
   if (!token || status === 'invalid') {
-    return <Navigate to="/sign-in" replace />
+    return <Navigate to={checkout ? `/sign-in?next=${encodeURIComponent(checkout)}` : '/sign-in'} replace />
   }
 
   if (status === 'checking') {
@@ -42,5 +46,8 @@ export default function ProtectedRoute() {
     )
   }
 
+  const stored = sessionStorage.getItem(CHECKOUT_RESUME_KEY)
+  const resume = stored?.startsWith('/checkout?') ? checkoutDestination(stored.slice('/checkout'.length)) : null
+  if (location.pathname === '/dashboard' && resume) return <Navigate to={resume} replace />
   return <Outlet />
 }
