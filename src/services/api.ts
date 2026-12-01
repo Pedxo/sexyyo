@@ -30,22 +30,20 @@ export interface AuthResponse {
   accounts: ApiAccount[];
 }
 
-export interface CheckoutPayload {
-  amount: number;
-  currency: string;
-  order_id: string;
-  narration?: string;
-  pin?: string;
-}
-
-export interface CheckoutResponse {
-  success: boolean;
-  message: string;
-  reference: string;
-  order_id: string;
-  amount: number;
-  currency: string;
-  new_balance: number;
+export interface CheckoutSession {
+  id: string;
+  merchant?: string;
+  merchant_order_id: string;
+  description: string;
+  items: { name: string; quantity: number }[];
+  usd_amount_minor: number;
+  quotes: { currency: string; rate: number; amount_minor: number }[];
+  balances?: ApiAccount[];
+  status: 'pending' | 'paid' | 'expired' | 'cancelled' | 'refunded';
+  expires_at: string;
+  success_url: string;
+  cancel_url: string;
+  payment_reference: string | null;
 }
 
 class ApiService {
@@ -114,7 +112,8 @@ class ApiService {
           (window.location.pathname.startsWith("/dashboard") ||
             window.location.pathname.startsWith("/checkout"))
         ) {
-          window.location.replace("/sign-in");
+          const next = window.location.pathname === "/checkout" ? `${window.location.pathname}${window.location.search}` : null;
+          window.location.replace(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
         }
       }
       const errorMessage =
@@ -169,12 +168,12 @@ class ApiService {
     );
   }
 
-  async setPin(pin: string): Promise<{ success: boolean; message: string }> {
+  async setPin(pin: string, currentPin?: string): Promise<{ success: boolean; message: string }> {
     return this.request<{ success: boolean; message: string }>(
       "/sexyyo/auth/pin",
       {
         method: "POST",
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ pin, current_pin: currentPin }),
       }
     );
   }
@@ -244,10 +243,14 @@ class ApiService {
 
   // --- Transaction & Checkout APIs ---
 
-  async checkout(payload: CheckoutPayload): Promise<CheckoutResponse> {
-    return this.request<CheckoutResponse>("/sexyyo/transaction/checkout", {
+  async getCheckoutSession(id: string): Promise<CheckoutSession> {
+    return this.request<CheckoutSession>(`/sexyyo/checkout/sessions/${encodeURIComponent(id)}`);
+  }
+
+  async payCheckoutSession(id: string, currency: string, pin: string): Promise<CheckoutSession> {
+    return this.request<CheckoutSession>(`/sexyyo/checkout/sessions/${encodeURIComponent(id)}/pay`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ currency, pin }),
     });
   }
 

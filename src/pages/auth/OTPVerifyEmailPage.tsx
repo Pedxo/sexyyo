@@ -644,7 +644,7 @@ const handleResendOtp = async () => {
                 "
               >
                 Verifying your email keeps your balances safe and <br />
-                unlocks funding across NGN, USD, GBP, EUR, USDT and <br />
+                unlocks wallets across NGN, USD, GBP, USDT and <br />
                 USDC.
               </p>
   

@@ -269,7 +269,7 @@ function CreateAccountPage({
               "
             >
               Open a multi-currency wallet in minutes. NGN, USD, GBP, <br />
-              EUR, USDT and USDC — one balance for every Pedxo <br />
+              USDT and USDC — one balance for every Pedxo <br />
               service.
             </p>
 

@@ -251,7 +251,6 @@ export default function PayoutsPage() {
                                     <option value="NGN">NGN (₦)</option>
                 <option value="USD">USD ($)</option>
                   <option value="GBP">GBP (£)</option>
-                  <option value="EUR">EUR (€)</option>
                   <option value="USDT">USDT (₮)</option>
                   <option value="USDC">USDC (◎)</option>
                 </select>
