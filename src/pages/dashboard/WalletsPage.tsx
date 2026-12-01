@@ -179,6 +179,9 @@ export default function WalletsPage() {
           const remoteAccount = wallets.find((a) => a.currency.toUpperCase() === w.currency.toUpperCase())
           const balance = remoteAccount ? Number(remoteAccount.balance || 0) : 0
           const accNum = w.accountNumber
+          const isRestricted = Boolean(remoteAccount?.is_restricted)
+          const restrictionReason =
+            remoteAccount?.restriction_reason || 'This wallet is currently restricted.'
 
           return (
             <div
@@ -195,9 +198,16 @@ export default function WalletsPage() {
                       <p className="text-[11px] text-[#6E736E]">{w.bankName}</p>
                     </div>
                   </div>
-                  <span className="rounded-full bg-[#FAFBF9] border border-[#E2E6E2] px-2.5 py-0.5 text-[10px] font-bold text-[#080C09]">
-                    {w.currency}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {isRestricted && (
+                      <span className="rounded-full bg-rose-100 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                        Restricted
+                      </span>
+                    )}
+                    <span className="rounded-full bg-[#FAFBF9] border border-[#E2E6E2] px-2.5 py-0.5 text-[10px] font-bold text-[#080C09]">
+                      {w.currency}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Balance */}
@@ -215,6 +225,12 @@ export default function WalletsPage() {
                 </div>
 
                 {/* Account Details Box */}
+                {isRestricted ? (
+                  <div className="mt-4 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800 space-y-1">
+                    <p className="font-bold">Wallet Restricted</p>
+                    <p className="text-[11px]">{restrictionReason}</p>
+                  </div>
+                ) : (
                 <div className="mt-4 rounded-xl bg-[#FAFBF9] border border-[#E2E6E2] p-3 text-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] text-[#8A8F8A]">
@@ -259,25 +275,29 @@ export default function WalletsPage() {
                     </div>
                   ))}
                 </div>
+                )}
               </div>
 
               {/* Action Buttons */}
               <div className="mt-5 grid grid-cols-3 gap-2">
                 <button
+                  disabled={isRestricted}
                   onClick={() => openDeposit(w.currency)}
-                  className="rounded-full bg-[#1CA045] py-2 text-center text-xs font-semibold text-white hover:bg-[#005F21] transition"
+                  className="rounded-full bg-[#1CA045] py-2 text-center text-xs font-semibold text-white hover:bg-[#005F21] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Fund
                 </button>
                 <button
+                  disabled={isRestricted}
                   onClick={() => openTransfer(w.currency)}
-                  className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] transition"
+                  className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Send
                 </button>
                 <button
+                  disabled={isRestricted}
                   onClick={() => openWithdraw(w.currency)}
-                  className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] transition"
+                  className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   Withdraw
                 </button>

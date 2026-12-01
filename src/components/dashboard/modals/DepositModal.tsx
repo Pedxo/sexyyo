@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useDashboardStore } from '../../../store/dashboard.store'
+import { api } from '../../../services/api'
 
 interface DepositModalProps {
   isOpen: boolean
@@ -119,20 +120,42 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
   const [timeLeft, setTimeLeft] = useState(1793) // 29:53 in seconds
   const [showToast, setShowToast] = useState(false)
   const [depositNotified, setDepositNotified] = useState(false)
+  const [restrictedCurrencies, setRestrictedCurrencies] = useState<string[]>([])
 
-  // Sync with dashboard currency on open
+  // Sync with dashboard currency and live restriction status on open
   useEffect(() => {
     if (isOpen) {
-      const found = CURRENCIES.find((c) => c.code === selectedDashboardCurrency)
-      if (found) {
-        setSelectedCurrency(found)
-        // If user is already on a specific wallet, start on deposit details
-        setStep('deposit_details')
-      } else {
-        setStep('select_wallet')
-      }
+      let active = true
+      api
+        .getBalances()
+        .then((accounts) => {
+          if (!active || !Array.isArray(accounts)) return
+          const restricted = accounts
+            .filter((a) => a.is_restricted)
+            .map((a) => a.currency.toUpperCase())
+          setRestrictedCurrencies(restricted)
+          const found = CURRENCIES.find((c) => c.code === selectedDashboardCurrency)
+          if (found && !restricted.includes(found.code)) {
+            setSelectedCurrency(found)
+            setStep('deposit_details')
+          } else {
+            setStep('select_wallet')
+          }
+        })
+        .catch(() => {
+          const found = CURRENCIES.find((c) => c.code === selectedDashboardCurrency)
+          if (found) {
+            setSelectedCurrency(found)
+            setStep('deposit_details')
+          } else {
+            setStep('select_wallet')
+          }
+        })
       setSelectedNetworkIndex(0)
       setDepositNotified(false)
+      return () => {
+        active = false
+      }
     }
   }, [isOpen, selectedDashboardCurrency])
 
@@ -169,7 +192,10 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
     }
   }
 
-  const filteredCurrencies = CURRENCIES.filter(
+  const filteredCurrencies = CURRENCIES.map((c) => ({
+    ...c,
+    status: restrictedCurrencies.includes(c.code) ? ('restricted' as const) : c.status,
+  })).filter(
     (c) =>
       c.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.name.toLowerCase().includes(searchQuery.toLowerCase())
