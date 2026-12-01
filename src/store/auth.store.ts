@@ -357,7 +357,7 @@ export const useAuthStore = create<AuthStore>()(
         }
 
         set({
-          transactionPin: pin,
+          transactionPin: '',
           pendingTransactionPin: '',
         })
 

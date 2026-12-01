@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
   Lock,
-  Fingerprint,
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
-  Smartphone,
 } from 'lucide-react'
 import { api, type ApiUser } from '../../services/api'
 import { validateStrongPin } from '../../utils/credentialValidation'
@@ -32,20 +30,28 @@ export default function SettingsPage() {
   })()
 
   // Security States
+  const [currentPin, setCurrentPin] = useState('')
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [pinSuccess, setPinSuccess] = useState<string | null>(null)
   const [pinError, setPinError] = useState<string | null>(null)
   const [savingPin, setSavingPin] = useState(false)
 
-  const [biometricsEnabled, setBiometricsEnabled] = useState(true)
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true)
   const [defaultCurrency, setDefaultCurrency] = useState('NGN')
 
   const handleUpdatePin = async (e: React.FormEvent) => {
     e.preventDefault()
     setPinError(null)
     setPinSuccess(null)
+
+    if (!profile) {
+      setPinError('Account details are unavailable. Please reload the page.')
+      return
+    }
+    if (profile.has_pin && !/^\d{4,6}$/.test(currentPin)) {
+      setPinError('Enter your current transaction PIN.')
+      return
+    }
 
     const pinValidationError = validateStrongPin(newPin)
     if (pinValidationError) {
@@ -60,12 +66,14 @@ export default function SettingsPage() {
 
     setSavingPin(true)
     try {
-      await api.setPin(newPin)
+      await api.setPin(newPin, profile.has_pin ? currentPin : undefined)
+      setProfile({ ...profile, has_pin: true })
       setPinSuccess('Your 6-digit transaction PIN has been updated successfully.')
+      setCurrentPin('')
       setNewPin('')
       setConfirmPin('')
-    } catch (err: any) {
-      setPinError(err.message || 'Failed to update PIN.')
+    } catch (err: unknown) {
+      setPinError(err instanceof Error ? err.message : 'Failed to update PIN.')
     } finally {
       setSavingPin(false)
     }
@@ -79,20 +87,20 @@ export default function SettingsPage() {
           Settings & Security
         </h1>
         <p className="mt-1 text-xs text-[#6E736E]">
-          Manage your transaction PIN, multi-currency settings, biometrics, and profile preferences.
+          Manage your transaction PIN, multi-currency settings, and profile preferences.
         </p>
       </div>
 
       {/* Tabs */}
       <div className="flex rounded-full bg-white border border-[#E2E6E2] p-1 w-fit">
-        {[
+        {([
           { id: 'security', label: 'Security & PIN' },
           { id: 'profile', label: 'Profile & KYC' },
           { id: 'preferences', label: 'Preferences' },
-        ].map((tab) => (
+        ] as const).map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id)}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
               activeTab === tab.id
                 ? 'bg-[#080C09] text-white shadow-sm'
@@ -131,6 +139,10 @@ export default function SettingsPage() {
             )}
 
             <form onSubmit={handleUpdatePin} className="max-w-md space-y-4">
+              {profile?.has_pin && <div>
+                <label htmlFor="current-pin" className="block text-xs font-semibold text-[#080C09] mb-1">Current transaction PIN</label>
+                <input id="current-pin" type="password" inputMode="numeric" autoComplete="off" minLength={4} maxLength={6} required value={currentPin} onChange={(event) => setCurrentPin(event.target.value)} className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-center text-lg font-mono tracking-widest text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white" />
+              </div>}
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
                   New 6-Digit PIN
@@ -173,59 +185,9 @@ export default function SettingsPage() {
             </form>
           </div>
 
-          {/* Biometrics & 2FA Card */}
-          <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F] space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E8F7ED] text-[#1CA045]">
-                  <Fingerprint size={20} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#080C09]">Biometric Checkout</h4>
-                  <p className="text-[11px] text-[#6E736E]">
-                    Allow FaceID or fingerprint authorization on supported mobile and desktop browsers.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setBiometricsEnabled(!biometricsEnabled)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                  biometricsEnabled ? 'bg-[#1CA045]' : 'bg-gray-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                    biometricsEnabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            <div className="border-t border-[#F0F2F0] pt-6 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <Smartphone size={20} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[#080C09]">Two-Factor Authentication (2FA)</h4>
-                  <p className="text-[11px] text-[#6E736E]">
-                    Require an authenticator app code for new device logins and large payouts.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setTwoFactorEnabled(!twoFactorEnabled)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${
-                  twoFactorEnabled ? 'bg-[#1CA045]' : 'bg-gray-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                    twoFactorEnabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
+          <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F]">
+            <h4 className="text-xs font-bold text-[#080C09]">Additional security</h4>
+            <p className="mt-2 text-xs text-[#6E736E]">Biometric checkout and two-factor authentication are not available yet. Your transaction PIN is required to authorize payments.</p>
           </div>
         </div>
       )}
