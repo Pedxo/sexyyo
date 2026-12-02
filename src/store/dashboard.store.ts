@@ -40,7 +40,7 @@ function mapTransactionToActivity(item: any): DashboardActivity {
   const type: DashboardActivity['type'] =
     rawType === 'DEPOSIT'
       ? 'deposit'
-      : Boolean(item.checkout) || descLower.includes('checkout')
+      : descLower.includes('checkout')
       ? 'service'
       : 'transfer'
 

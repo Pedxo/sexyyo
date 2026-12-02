@@ -7,8 +7,7 @@ import {
   Check,
 } from 'lucide-react'
 
-import {useLocation, useNavigate} from 'react-router'
-import { CHECKOUT_RESUME_KEY, checkoutDestination } from '../../routes/checkoutResume'
+import {useNavigate} from 'react-router'
 
 import Logo from '../../components/ui/Logo'
 import Button from '../../components/ui/Button'
@@ -41,13 +40,6 @@ import { api } from '../../services/api'
 
 function SignInPage() {
   const navigate = useNavigate()
-  const location = useLocation()
-
-  useEffect(() => {
-    const next = new URLSearchParams(location.search).get('next')
-    const destination = next?.startsWith('/checkout?') ? checkoutDestination(next.slice('/checkout'.length)) : null
-    if (destination) sessionStorage.setItem(CHECKOUT_RESUME_KEY, destination)
-  }, [location.search])
 
   /*
     =========================================================
