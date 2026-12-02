@@ -67,7 +67,6 @@ import {
     const [pin, setPin] = useState<string[]>(Array(PIN_LENGTH).fill(''),)
     const [activeIndex, setActiveIndex] = useState(0)
     const [error, setError] = useState('')
-    const [saving, setSaving] = useState(false)
     const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   
   
@@ -317,8 +316,7 @@ import {
       ===========================================================
     */
   
-      const handleConfirm = async () => {
-        if (saving) return
+      const handleConfirm = () => {
         setError('')
     
         /*
@@ -387,7 +385,11 @@ import {
             pendingTransactionPin = ''
         */
     
-        const confirmed = enteredPin === pendingTransactionPin
+        const confirmed =
+          confirmTransactionPin(enteredPin)
+        if (confirmed) {
+          api.setPin(enteredPin).catch(() => {});
+        }
     
         /*
           =========================================================
@@ -426,17 +428,6 @@ import {
           This keeps your existing flow unchanged.
         */
     
-        setSaving(true)
-        try {
-          await api.setPin(enteredPin)
-          confirmTransactionPin(enteredPin)
-        } catch (cause) {
-          setError(cause instanceof Error ? cause.message : 'Could not save your PIN. Please try again.')
-          return
-        } finally {
-          setSaving(false)
-        }
-
         navigate(
           '/create-transaction-pin',
           {
@@ -770,7 +761,7 @@ import {
               <Button
                 type="button"
                 variant="modal"
-                disabled={!isComplete || saving}
+                disabled={!isComplete}
                 onClick={handleConfirm}
                 className="
                   mt-7
@@ -1128,7 +1119,7 @@ import {
             <Button
               type="button"
               variant="modal"
-              disabled={!isComplete || saving}
+              disabled={!isComplete}
               onClick={handleConfirm}
               className="
                 mt-7

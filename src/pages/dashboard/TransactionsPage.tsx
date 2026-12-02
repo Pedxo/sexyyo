@@ -47,7 +47,7 @@ export default function TransactionsPage() {
           payment_ref: item.payment_ref,
           amount: Number(item.amount || 0),
           currency: item.currency || 'USD',
-          type: item.checkout && Number(item.amount) < 0 ? 'CHECKOUT' : item.type === 'DEPOSIT' ? 'DEPOSIT' : item.type === 'PAYOUT' ? 'PAYOUT' : 'TRANSFER',
+          type: item.type === 'DEPOSIT' ? 'DEPOSIT' : item.type === 'PAYOUT' ? (item.description?.includes('checkout') ? 'CHECKOUT' : 'PAYOUT') : 'TRANSFER',
           status: item.status || 'SUCCESSFUL',
           narration: item.narration,
           description: item.description,
@@ -244,6 +244,7 @@ export default function TransactionsPage() {
               <option value="USD">USD ($)</option>
               <option value="NGN">NGN (₦)</option>
               <option value="GBP">GBP (£)</option>
+              <option value="EUR">EUR (€)</option>
               <option value="USDT">USDT (₮)</option>
               <option value="USDC">USDC (◎)</option>
             </select>
