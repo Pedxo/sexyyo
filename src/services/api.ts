@@ -169,14 +169,18 @@ class ApiService {
     );
   }
 
-  async setPin(pin: string): Promise<{ success: boolean; message: string }> {
-    return this.request<{ success: boolean; message: string }>(
+  async setPin(pin: string, currentPin?: string): Promise<{ success: boolean; message: string }> {
+    const result = await this.request<{ success: boolean; message: string }>(
       "/sexyyo/auth/pin",
       {
         method: "POST",
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ pin, ...(currentPin ? { current_pin: currentPin } : {}) }),
       }
     );
+    if (result.success !== true) {
+      throw new Error(result.message || "Failed to save transaction PIN.");
+    }
+    return result;
   }
 
   async sendOtp(
