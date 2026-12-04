@@ -42,24 +42,12 @@ import {
     // const state =
     //   location.state as LocationState | null
   
-    /*
-    ===========================================================
-    AUTH STORE
-    ===========================================================
-
-    The PIN created on CreateTransactionPIN is now stored
-    inside auth.store.ts as pendingTransactionPin.
-
-    confirmTransactionPin() is responsible for checking
-    whether the PIN entered on this page matches it.
-  */
-
   const pendingTransactionPin = useAuthStore(
     (state) => state.pendingTransactionPin,
   )
 
-  const confirmTransactionPin = useAuthStore(
-    (state) => state.confirmTransactionPin,
+  const clearPendingTransactionPin = useAuthStore(
+    (state) => state.clearPendingTransactionPin,
   )
 
   
@@ -67,6 +55,8 @@ import {
     const [pin, setPin] = useState<string[]>(Array(PIN_LENGTH).fill(''),)
     const [activeIndex, setActiveIndex] = useState(0)
     const [error, setError] = useState('')
+    const [saving, setSaving] = useState(false)
+    const savingRef = useRef(false)
     const inputRefs = useRef<Array<HTMLInputElement | null>>([])
   
   
@@ -102,6 +92,7 @@ import {
     */
   
     const addDigit = (digit: string) => {
+      if (savingRef.current) return
       if (activeIndex >= PIN_LENGTH) {
         return
       }
@@ -136,6 +127,7 @@ import {
     */
   
     const deleteDigit = () => {
+      if (savingRef.current) return
       if (
         !pin[activeIndex] &&
         activeIndex > 0
@@ -180,6 +172,7 @@ import {
       index: number,
       value: string,
     ) => {
+      if (savingRef.current) return
       const numericValue =
         value.replace(/\D/g, '')
   
@@ -225,6 +218,7 @@ import {
       index: number,
       event: React.KeyboardEvent<HTMLInputElement>,
     ) => {
+      if (savingRef.current) return
       if (
         event.key === 'Backspace'
       ) {
@@ -301,6 +295,7 @@ import {
     */
   
     const handleStartOver = () => {
+      if (savingRef.current) return
       navigate(
         '/create-transaction-pin',
         {
@@ -316,7 +311,8 @@ import {
       ===========================================================
     */
   
-      const handleConfirm = () => {
+      const handleConfirm = async () => {
+        if (savingRef.current) return
         setError('')
     
         /*
@@ -366,30 +362,7 @@ import {
           return
         }
     
-        /*
-          =========================================================
-          VERIFY WITH AUTH STORE
-          =========================================================
-    
-          The store compares:
-    
-            enteredPin
-    
-          against:
-    
-            pendingTransactionPin
-    
-          If correct, the store automatically:
-    
-            transactionPin = enteredPin
-            pendingTransactionPin = ''
-        */
-    
-        const confirmed =
-          confirmTransactionPin(enteredPin)
-        if (confirmed) {
-          api.setPin(enteredPin).catch(() => {});
-        }
+        const confirmed = enteredPin === pendingTransactionPin
     
         /*
           =========================================================
@@ -428,6 +401,19 @@ import {
           This keeps your existing flow unchanged.
         */
     
+        savingRef.current = true
+        setSaving(true)
+        try {
+          await api.setPin(enteredPin)
+          clearPendingTransactionPin()
+        } catch (cause: unknown) {
+          setError(cause instanceof Error ? cause.message : 'Unable to save your PIN. Please try again.')
+          return
+        } finally {
+          savingRef.current = false
+          setSaving(false)
+        }
+
         navigate(
           '/create-transaction-pin',
           {
@@ -761,7 +747,7 @@ import {
               <Button
                 type="button"
                 variant="modal"
-                disabled={!isComplete}
+                disabled={!isComplete || saving}
                 onClick={handleConfirm}
                 className="
                   mt-7
@@ -774,8 +760,7 @@ import {
                   disabled:shadow-none
                 "
               >
-                Confirm PIN
-  
+                {saving ? 'Saving PIN...' : 'Confirm PIN'}
                 <ArrowRight
                   size={17}
                   strokeWidth={1.8}
@@ -1119,7 +1104,7 @@ import {
             <Button
               type="button"
               variant="modal"
-              disabled={!isComplete}
+              disabled={!isComplete || saving}
               onClick={handleConfirm}
               className="
                 mt-7
@@ -1132,8 +1117,7 @@ import {
                 disabled:shadow-none
               "
             >
-              Confirm PIN
-  
+              {saving ? 'Saving PIN...' : 'Confirm PIN'}
               <ArrowRight
                 size={17}
                 strokeWidth={1.8}

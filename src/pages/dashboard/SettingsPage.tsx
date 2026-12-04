@@ -32,6 +32,7 @@ export default function SettingsPage() {
   })()
 
   // Security States
+  const [currentPin, setCurrentPin] = useState('')
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [pinSuccess, setPinSuccess] = useState<string | null>(null)
@@ -47,6 +48,15 @@ export default function SettingsPage() {
     setPinError(null)
     setPinSuccess(null)
 
+    if (!profile || typeof profile.has_pin !== 'boolean') {
+      setPinError('Account details are unavailable. Please reload the page.')
+      return
+    }
+    if (profile.has_pin && !/^\d{4,6}$/.test(currentPin)) {
+      setPinError('Enter your current transaction PIN.')
+      return
+    }
+
     const pinValidationError = validateStrongPin(newPin)
     if (pinValidationError) {
       setPinError(pinValidationError)
@@ -60,12 +70,14 @@ export default function SettingsPage() {
 
     setSavingPin(true)
     try {
-      await api.setPin(newPin)
+      await api.setPin(newPin, profile.has_pin ? currentPin : undefined)
+      setProfile({ ...profile, has_pin: true })
       setPinSuccess('Your 6-digit transaction PIN has been updated successfully.')
+      setCurrentPin('')
       setNewPin('')
       setConfirmPin('')
-    } catch (err: any) {
-      setPinError(err.message || 'Failed to update PIN.')
+    } catch (err: unknown) {
+      setPinError(err instanceof Error ? err.message : 'Failed to update PIN.')
     } finally {
       setSavingPin(false)
     }
@@ -131,6 +143,25 @@ export default function SettingsPage() {
             )}
 
             <form onSubmit={handleUpdatePin} className="max-w-md space-y-4">
+              {profile?.has_pin && (
+                <div>
+                  <label htmlFor="current-pin" className="block text-xs font-semibold text-[#080C09] mb-1">
+                    Current Transaction PIN
+                  </label>
+                  <input
+                    id="current-pin"
+                    type="password"
+                    minLength={4}
+                    maxLength={6}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    required
+                    value={currentPin}
+                    onChange={(e) => setCurrentPin(e.target.value)}
+                    className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-center text-lg font-mono tracking-widest text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
                   New 6-Digit PIN
