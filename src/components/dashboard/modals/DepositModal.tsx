@@ -96,7 +96,7 @@ const CLEAR_JUNCTION_DETAILS: FiatAccountDetails = {
 const FIAT_ACCOUNTS: Record<string, FiatAccountDetails> = {
   USD: {
     accountHolder: 'Victor Chukwuma',
-    accountNumber: '210328641937',
+    accountNumber: '216328641937',
     bankName: 'Lead Bank',
     routingNumber: '101019644',
     bankAddress: '1801 Main St., Kansas City, MO 64108',

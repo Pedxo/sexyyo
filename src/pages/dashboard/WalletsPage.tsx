@@ -47,7 +47,7 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '$',
     flag: '🇺🇸',
     accountHolder: 'Victor Chukwuma',
-    accountNumber: '210328641937',
+    accountNumber: '216328641937',
     bankName: 'Lead Bank',
     details: [
       ['ACH / Wire routing', '101019644'],
