@@ -8,6 +8,8 @@ export interface ApiUser {
   last_name?: string;
   has_pin: boolean;
   email_verified?: boolean;
+  is_restricted?: boolean;
+  restriction_reason?: string | null;
   created_at?: string;
 }
 
@@ -18,6 +20,8 @@ export interface ApiAccount {
   currency: string;
   symbol: string;
   balance: number;
+  is_restricted?: boolean;
+  restriction_reason?: string | null;
   formatted_balance?: string;
 }
 
@@ -313,3 +317,125 @@ class ApiService {
 }
 
 export const api = new ApiService();
+
+export interface AdminProfile {
+  id: number;
+  email: string;
+  full_name: string;
+  role: string;
+  is_active: boolean;
+  last_login_at?: string | null;
+  created_at?: string;
+}
+
+class AdminApiService {
+  private tokenKey = "pedxo_admin_token";
+
+  getToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  setToken(token: string | null) {
+    if (token) {
+      localStorage.setItem(this.tokenKey, token);
+    } else {
+      localStorage.removeItem(this.tokenKey);
+    }
+  }
+
+  logout() {
+    localStorage.removeItem(this.tokenKey);
+  }
+
+  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${API_BASE_URL}${endpoint}`;
+    const token = this.getToken();
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(options.headers as Record<string, string>),
+    };
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(url, { ...options, headers });
+    const text = await response.text();
+    let data: any = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = { message: text };
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && !endpoint.includes("/auth/login")) {
+        this.logout();
+      }
+      const msg = Array.isArray(data?.message)
+        ? data.message[0]
+        : data?.message || "Admin request failed";
+      throw new Error(msg);
+    }
+
+    return data as T;
+  }
+
+  async login(email: string, password: string): Promise<{ token: string; admin: AdminProfile }> {
+    const res = await this.request<{ token: string; admin: AdminProfile }>(
+      "/sexyyo/admin/auth/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      }
+    );
+    if (res.token) {
+      this.setToken(res.token);
+    }
+    return res;
+  }
+
+  async getMe(): Promise<{ admin: AdminProfile }> {
+    return this.request<{ admin: AdminProfile }>("/sexyyo/admin/auth/me");
+  }
+
+  async listUsers(search = "", limit = 50, offset = 0): Promise<{ total: number; items: any[] }> {
+    const params = new URLSearchParams({
+      search,
+      limit: String(limit),
+      offset: String(offset),
+    });
+    return this.request(`/sexyyo/admin/users?${params.toString()}`);
+  }
+
+  async restrictUser(userId: number, is_restricted: boolean, reason?: string): Promise<any> {
+    return this.request(`/sexyyo/admin/users/${userId}/restrict`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_restricted, reason }),
+    });
+  }
+
+  async restrictWallet(accountId: number, is_restricted: boolean, reason?: string): Promise<any> {
+    return this.request(`/sexyyo/admin/wallets/${accountId}/restrict`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_restricted, reason }),
+    });
+  }
+
+  async topUpWallet(payload: {
+    account_number: string;
+    currency: string;
+    amount: number;
+    narration?: string;
+  }): Promise<any> {
+    return this.request("/sexyyo/admin/wallets/topup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async listTransactions(limit = 50, offset = 0): Promise<{ total: number; items: any[] }> {
+    return this.request(`/sexyyo/admin/transactions?limit=${limit}&offset=${offset}`);
+  }
+}
+
+export const adminApi = new AdminApiService();

@@ -25,6 +25,8 @@ import SettingsPage from '../pages/dashboard/SettingsPage'
 
 import ProtectedRoute from '../components/auth/ProtectedRoute'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
+import AdminLoginPage from '../pages/admin/AdminLoginPage'
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
 
 function GetStartedWrapper() {
   const navigate = useNavigate()
@@ -168,6 +170,16 @@ const router =
           ],
         },
       ],
+    },
+
+    {
+      path: '/admin/login',
+      Component: AdminLoginPage,
+    },
+
+    {
+      path: '/admin',
+      Component: AdminDashboardPage,
     },
 
     {

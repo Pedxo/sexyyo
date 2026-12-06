@@ -593,6 +593,7 @@ DASHBOARD CURRENCIES
 export const dashboardCurrencies:
   CurrencyCode[] = [
   'NGN',
+  'USD',
   'GBP',
   'EUR',
   'USDT',
