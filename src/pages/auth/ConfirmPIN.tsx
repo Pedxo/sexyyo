@@ -13,7 +13,7 @@ import {
   } from 'lucide-react'
   
   import {
-    //useLocation,
+    useLocation,
     useNavigate,
   } from 'react-router'
   
@@ -23,6 +23,12 @@ import {
   
   import stampBadge from '../../assets/icons/stamp_2.svg'
   import { useAuthStore } from '../../store/auth.store'
+  import {
+    readCheckoutResume,
+    resolveCheckoutNext,
+    saveCheckoutResume,
+    withCheckoutNext,
+  } from '../../routes/checkoutResume'
   
   
   
@@ -37,10 +43,20 @@ import {
   
   function ConfirmPIN() {
     const navigate = useNavigate()
-    //const location = useLocation()
-  
-    // const state =
-    //   location.state as LocationState | null
+    const location = useLocation()
+
+    const state = location.state as { next?: string } | null
+    const queryNext = resolveCheckoutNext(
+      new URLSearchParams(location.search).get('next'),
+    )
+    const nextDest =
+      resolveCheckoutNext(state?.next) ?? queryNext ?? readCheckoutResume()
+
+    useEffect(() => {
+      if (queryNext) {
+        saveCheckoutResume(queryNext)
+      }
+    }, [queryNext])
   
   const pendingTransactionPin = useAuthStore(
     (state) => state.pendingTransactionPin,
@@ -297,9 +313,10 @@ import {
     const handleStartOver = () => {
       if (savingRef.current) return
       navigate(
-        '/create-transaction-pin',
+        withCheckoutNext('/create-transaction-pin', nextDest),
         {
           replace: true,
+          state: nextDest ? { next: nextDest } : undefined,
         },
       )
     }
@@ -415,11 +432,12 @@ import {
         }
 
         navigate(
-          '/create-transaction-pin',
+          withCheckoutNext('/create-transaction-pin', nextDest),
           {
             replace: true,
             state: {
               pinCreated: true,
+              next: nextDest ?? undefined,
             },
           },
         )
@@ -566,7 +584,8 @@ import {
                 type="button"
                 onClick={() =>
                   navigate(
-                    '/create-transaction-pin',
+                    withCheckoutNext('/create-transaction-pin', nextDest),
+                    { state: nextDest ? { next: nextDest } : undefined },
                   )
                 }
                 className="
@@ -588,7 +607,7 @@ import {
               <button
                 type="button"
                 onClick={() =>
-                  navigate('/sign-in')
+                  navigate(withCheckoutNext('/sign-in', nextDest))
                 }
                 className="
                   text-[14px]
@@ -843,7 +862,8 @@ import {
               type="button"
               onClick={() =>
                 navigate(
-                  '/create-transaction-pin',
+                  withCheckoutNext('/create-transaction-pin', nextDest),
+                  { state: nextDest ? { next: nextDest } : undefined },
                 )
               }
               className="
@@ -865,7 +885,7 @@ import {
             <button
               type="button"
               onClick={() =>
-                navigate('/sign-in')
+                navigate(withCheckoutNext('/sign-in', nextDest))
               }
               className="
                 text-[13px]

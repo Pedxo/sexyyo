@@ -8,11 +8,13 @@ import {
   
   interface CreatePINSuccessModalProps {
     onContinue: () => void
+    buttonLabel?: string
   }
   
   
   function CreatePINSuccessModal({
     onContinue,
+    buttonLabel = 'Go to Sign in',
   }: CreatePINSuccessModalProps) {
     return (
       <div
@@ -117,7 +119,7 @@ import {
               font-semibold
             "
           >
-            Go to Sign in
+            {buttonLabel}
   
             <ArrowRight
               size={17}

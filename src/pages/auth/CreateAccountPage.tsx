@@ -1,6 +1,13 @@
 import GoogleAuthModal from '../../components/auth/GoogleAuthModal'
-import { useState} from 'react'
-import { useNavigate} from 'react-router';
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router';
+import {
+  readCheckoutResume,
+  resolveCheckoutNext,
+  resolvePostAuthDestination,
+  saveCheckoutResume,
+  withCheckoutNext,
+} from '../../routes/checkoutResume'
 
 
 import {
@@ -40,6 +47,18 @@ function CreateAccountPage({
   onSignIn,
 }: CreateAccountPageProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryNext = resolveCheckoutNext(
+    new URLSearchParams(location.search).get('next'),
+  );
+  const nextDest = queryNext ?? readCheckoutResume();
+
+  useEffect(() => {
+    if (queryNext) {
+      saveCheckoutResume(queryNext);
+    }
+  }, [queryNext]);
+
   const createAccount = useAuthStore(
     (state) => state.createAccount,
   )
@@ -145,9 +164,13 @@ function CreateAccountPage({
         if (res?.email_sent === false && res?.otp_message) {
           setOtpWarning(res.otp_message)
         }
-      } catch (err: any) {
-        console.warn('Registration response:', err?.message || err)
-        setError(err?.message || 'Unable to create account. Please try again.')
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Unable to create account. Please try again.'
+        console.warn('Registration response:', message)
+        setError(message)
         setLoading(false)
         return
       }
@@ -180,11 +203,12 @@ function CreateAccountPage({
         Pass the user's email to the OTP page.
       */
   
-      navigate('/otp-verify-email', {
+      navigate(withCheckoutNext('/otp-verify-email', nextDest), {
         state: {
           email: email.trim().toLowerCase(),
           otpAlreadySent: true,
           otpWarning,
+          next: nextDest ?? undefined,
         },
       })
     }
@@ -1039,7 +1063,9 @@ function CreateAccountPage({
         onClose={() => setShowGoogleModal(false)}
         onSuccess={() => {
           setShowGoogleModal(false);
-          navigate('/dashboard');
+          navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+            replace: true,
+          });
         }}
       />
     </main>

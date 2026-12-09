@@ -25,13 +25,23 @@ import OTP from '../../components/auth/otp'
 import stampBadge from '../../assets/icons/stamp_2.svg'
 import { api } from '../../services/api'
 import { getPasswordChecks } from '../../utils/credentialValidation'
+import {
+  readCheckoutResume,
+  resolveCheckoutNext,
+  withCheckoutNext,
+} from '../../routes/checkoutResume'
 
 
 function ResetNewPassword() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const email = location.state?.email || ''
+  const state = location.state as { email?: string; next?: string } | null
+  const email = state?.email || ''
+  const nextDest =
+    resolveCheckoutNext(state?.next) ??
+    resolveCheckoutNext(new URLSearchParams(location.search).get('next')) ??
+    readCheckoutResume()
 
   /*
     =========================================================
@@ -163,9 +173,14 @@ function ResetNewPassword() {
       setLoading(true)
       try {
         await api.resetPassword(email.trim().toLowerCase(), enteredOtp, password)
+        api.logout()
         setShowSuccessModal(true)
-      } catch (err: any) {
-        setError(err?.message || 'Failed to reset password. Check your code and try again.')
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Failed to reset password. Check your code and try again.',
+        )
       } finally {
         setLoading(false)
       }
@@ -225,7 +240,10 @@ function ResetNewPassword() {
   */
 
   const handleSignIn = () => {
-    navigate('/sign-in')
+    if (showSuccessModal) {
+      api.logout()
+    }
+    navigate(withCheckoutNext('/sign-in', nextDest))
   }
 
   const handleBack = () => {
@@ -246,10 +264,11 @@ function ResetNewPassword() {
 
   const handleRequestNewLink = () => {
     navigate(
-      '/forgot-password',
+      withCheckoutNext('/forgot-password', nextDest),
       {
         state: {
           email,
+          next: nextDest ?? undefined,
         },
       },
     )
