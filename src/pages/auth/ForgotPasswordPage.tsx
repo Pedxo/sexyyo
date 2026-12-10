@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import {
+  readCheckoutResume,
+  resolveCheckoutNext,
+  withCheckoutNext,
+} from '../../routes/checkoutResume'
 
 import {
   ArrowLeft,
@@ -29,6 +34,10 @@ function ForgotPasswordPage({
   onSignIn,
 }: ForgotPasswordPageProps) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const nextDest =
+    resolveCheckoutNext(new URLSearchParams(location.search).get('next')) ??
+    readCheckoutResume()
   const forgotPassword = useAuthStore(
     (state) => state.forgotPassword,
   )
@@ -69,8 +78,12 @@ function ForgotPasswordPage({
     try {
       await api.forgotPassword(email.trim().toLowerCase())
       setShowResetModal(true)
-    } catch (err: any) {
-      setError(err?.message || 'Could not send reset code. Please try again.')
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not send reset code. Please try again.',
+      )
     } finally {
       setLoading(false)
     }
@@ -83,9 +96,10 @@ function ForgotPasswordPage({
   */
 
   const handleOpenResetScreen = () => {
-    navigate('/reset-new-password', {
+    navigate(withCheckoutNext('/reset-new-password', nextDest), {
       state: {
         email: email.trim(),
+        next: nextDest ?? undefined,
       },
     })
   }
@@ -128,7 +142,7 @@ function ForgotPasswordPage({
       return
     }
 
-    navigate('/sign-in')
+    navigate(withCheckoutNext('/sign-in', nextDest))
   }
 
   return (

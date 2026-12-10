@@ -1,11 +1,9 @@
-import { createBrowserRouter, Navigate, useNavigate } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 
 import ConfirmPIN from '../pages/auth/ConfirmPIN'
-import CreateAccountPage from '../pages/auth/CreateAccountPage'
 import CreatePassCode from '../pages/auth/CreatePassCode'
 import CreateTransactionPIN from '../pages/auth/CreateTransactionPIN'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
-import GetStartedPage from '../pages/auth/GetStartedPage'
 import OTPVerifyEmailPage from '../pages/auth/OTPVerifyEmailPage'
 import ResetNewPassword from '../pages/auth/ResetNewPassword'
 import SignInPage from '../pages/auth/SignInPage'
@@ -27,25 +25,11 @@ import ProtectedRoute from '../components/auth/ProtectedRoute'
 import DashboardLayout from '../components/dashboard/DashboardLayout'
 import AdminLoginPage from '../pages/admin/AdminLoginPage'
 import AdminDashboardPage from '../pages/admin/AdminDashboardPage'
-
-function GetStartedWrapper() {
-  const navigate = useNavigate()
-  return (
-    <GetStartedPage
-      onCreateAccount={() => navigate('/create-account')}
-    />
-  )
-}
-
-function CreateAccountWrapper() {
-  const navigate = useNavigate()
-  return (
-    <CreateAccountPage
-      onBack={() => navigate('/get-started')}
-      onSignIn={() => navigate('/sign-in')}
-    />
-  )
-}
+import {
+  CreateAccountWrapper,
+  GetStartedWrapper,
+  SignUpRedirect,
+} from './AuthRouteWrappers'
 
 const router =
   createBrowserRouter([
@@ -59,7 +43,7 @@ const router =
     },
     {
       path: '/sign-up',
-      element: <Navigate to="/create-account" replace />,
+      Component: SignUpRedirect,
     },
 
     {

@@ -7,7 +7,7 @@ import {
   Check,
 } from 'lucide-react'
 
-import {useNavigate} from 'react-router'
+import {useLocation, useNavigate} from 'react-router'
 
 import Logo from '../../components/ui/Logo'
 import Button from '../../components/ui/Button'
@@ -22,6 +22,13 @@ import ValidationMessage from '../../components/auth/ValidationMessage';
 import stampBadge from "../../assets/icons/stamp_2.svg";
 import { useAuthStore } from '../../store/auth.store'
 import { api } from '../../services/api'
+import {
+  readCheckoutResume,
+  resolveCheckoutNext,
+  resolvePostAuthDestination,
+  saveCheckoutResume,
+  withCheckoutNext,
+} from '../../routes/checkoutResume'
 
 /*
   =============================================================
@@ -40,6 +47,11 @@ import { api } from '../../services/api'
 
 function SignInPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const queryNext = resolveCheckoutNext(
+    new URLSearchParams(location.search).get('next'),
+  )
+  const nextDest = queryNext ?? readCheckoutResume()
 
   /*
     =========================================================
@@ -64,10 +76,18 @@ function SignInPage() {
   const [showGoogleModal, setShowGoogleModal] = useState(false)
 
   useEffect(() => {
-    if (api.getToken()) {
-      navigate('/dashboard', { replace: true })
+    if (queryNext) {
+      saveCheckoutResume(queryNext)
     }
-  }, [navigate])
+  }, [queryNext])
+
+  useEffect(() => {
+    if (api.getToken()) {
+      navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+        replace: true,
+      })
+    }
+  }, [navigate, location.search])
 
   // store
   const lockedUntil = useAuthStore((state) => state.lockedUntil,)
@@ -153,13 +173,15 @@ function SignInPage() {
           setWrongPassword(false);
           setSubmitted(false);
           setLoading(false);
-          navigate('/dashboard');
+          navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+            replace: true,
+          });
           return;
         }
         setLoginError('Authentication succeeded but no token was returned.');
-      } catch (e: any) {
+      } catch (e: unknown) {
         setWrongPassword(true);
-        setLoginError(e?.message || 'Invalid email or password.');
+        setLoginError(e instanceof Error ? e.message : 'Invalid email or password.');
       }
 
       setLoading(false)
@@ -188,7 +210,7 @@ function SignInPage() {
   */
 
   const handleResetPassword = () => {
-    navigate('/forgot-password')
+    navigate(withCheckoutNext('/forgot-password', nextDest))
   }
 
   
@@ -206,21 +228,11 @@ function SignInPage() {
   }
 
   useEffect(() => {
-    if (
-      lockedUntil !== null &&
-      lockedUntil > Date.now()
-    ) {
-      setShowLockModal(true)
-  
-      return
-    }
-  
-    if (
-      lockedUntil === null ||
-      lockedUntil <= Date.now()
-    ) {
-      setShowLockModal(false)
-    }
+    const isLocked = lockedUntil !== null && lockedUntil > Date.now()
+    const timer = window.setTimeout(() => {
+      setShowLockModal(isLocked)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [lockedUntil])
 
   /*
@@ -367,7 +379,7 @@ function SignInPage() {
             <button
               type="button"
               onClick={() =>
-                navigate('/create-account')
+                navigate(withCheckoutNext('/create-account', nextDest))
               }
               className="
                 text-[14px]
@@ -464,7 +476,7 @@ function SignInPage() {
                   cursor-pointer
                   hover:bg-gray-50
                 "
-                onClick={() => navigate('/create-account')}
+                onClick={() => navigate(withCheckoutNext('/create-account', nextDest))}
               >
                 <img src={EmailIcon} alt="email"/>
 
@@ -621,7 +633,7 @@ function SignInPage() {
                       type="button"
                       onClick={() =>
                         navigate(
-                          '/forgot-password',
+                          withCheckoutNext('/forgot-password', nextDest),
                         )
                       }
                       className="
@@ -742,7 +754,7 @@ function SignInPage() {
                     type="button"
                     onClick={() =>
                       navigate(
-                        '/create-account',
+                        withCheckoutNext('/create-account', nextDest),
                       )
                     }
                     className="
@@ -822,7 +834,7 @@ function SignInPage() {
           <button
             type="button"
             onClick={() =>
-              navigate('/create-account')
+              navigate(withCheckoutNext('/create-account', nextDest))
             }
             className="
               text-[12px]
@@ -1026,7 +1038,7 @@ function SignInPage() {
                     type="button"
                     onClick={() =>
                       navigate(
-                        '/forgot-password',
+                        withCheckoutNext('/forgot-password', nextDest),
                       )
                     }
                     className="
@@ -1119,6 +1131,7 @@ function SignInPage() {
 
               <SocialButton
                 icon={googleIcon}
+                onClick={() => setShowGoogleModal(true)}
               >
                 Continue with Google
               </SocialButton>
@@ -1147,7 +1160,7 @@ function SignInPage() {
                   type="button"
                   onClick={() =>
                     navigate(
-                      '/create-account',
+                      withCheckoutNext('/create-account', nextDest),
                     )
                   }
                   className="
@@ -1181,7 +1194,9 @@ function SignInPage() {
         onSuccess={() => {
           unlockAccount();
           setShowGoogleModal(false);
-          navigate('/dashboard');
+          navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+            replace: true,
+          });
         }}
       />
     </main>

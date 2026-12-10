@@ -1,5 +1,22 @@
+import {
+  checkoutDestination,
+  readCheckoutResume,
+  resolveCheckoutNext,
+  saveCheckoutResume,
+  withCheckoutNext,
+} from "../routes/checkoutResume.ts";
+
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL;
+  (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "";
+
+export interface ApiError extends Error {
+  data?: {
+    message?: string | string[];
+    error?: string;
+    [key: string]: unknown;
+  };
+  status?: number;
+}
 
 export interface ApiUser {
   id: number;
@@ -52,15 +69,51 @@ export interface CheckoutResponse {
   new_balance: number;
 }
 
+export interface CheckoutQuote {
+  currency: string;
+  rate: number;
+  amount_minor: number;
+}
+
+export interface CheckoutItem {
+  name: string;
+  quantity: number;
+}
+
+export interface CheckoutSession {
+  id: string;
+  merchant_slug: string;
+  merchant?: string;
+  merchant_order_id: string;
+  usd_amount_minor: number;
+  description: string;
+  items: CheckoutItem[];
+  quotes: CheckoutQuote[];
+  balances?: ApiAccount[];
+  status: "pending" | "paid" | "expired" | "cancelled" | "refunded";
+  expires_at: string;
+  success_url: string;
+  cancel_url: string;
+  paid_currency?: string | null;
+  paid_amount_minor?: number | null;
+  payment_reference: string | null;
+  paid_at?: string | null;
+  checkout_url?: string;
+}
+
 class ApiService {
   private token: string | null = null;
 
   constructor() {
-    this.token = localStorage.getItem("pedxo_auth_token");
+    this.token =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("pedxo_auth_token")
+        : null;
   }
 
   setToken(token: string | null) {
     this.token = token;
+    if (typeof localStorage === "undefined") return;
     if (token) {
       localStorage.setItem("pedxo_auth_token", token);
     } else {
@@ -69,7 +122,7 @@ class ApiService {
   }
 
   getToken(): string | null {
-    if (!this.token) {
+    if (!this.token && typeof localStorage !== "undefined") {
       this.token = localStorage.getItem("pedxo_auth_token");
     }
     return this.token;
@@ -77,6 +130,7 @@ class ApiService {
 
   logout() {
     this.token = null;
+    if (typeof localStorage === "undefined") return;
     localStorage.removeItem("pedxo_auth_token");
     localStorage.removeItem("pedxo-auth-storage");
     localStorage.removeItem("pedxo-dashboard-storage");
@@ -113,21 +167,40 @@ class ApiService {
         !endpoint.includes("/sexyyo/auth/register")
       ) {
         this.logout();
-        if (
-          typeof window !== "undefined" &&
-          (window.location.pathname.startsWith("/dashboard") ||
-            window.location.pathname.startsWith("/checkout"))
-        ) {
-          window.location.replace("/sign-in");
+        if (typeof window !== "undefined") {
+          const path = window.location.pathname;
+          if (path.startsWith("/checkout")) {
+            const checkout = checkoutDestination(window.location.search);
+            if (checkout) {
+              saveCheckoutResume(checkout);
+            }
+            window.location.replace(withCheckoutNext("/sign-in", checkout));
+          } else if (
+            path.startsWith("/otp-verify-email") ||
+            path.startsWith("/create-transaction-pin") ||
+            path.startsWith("/confirm-pin")
+          ) {
+            const nextParam = new URLSearchParams(window.location.search).get(
+              "next"
+            );
+            const nextDest =
+              resolveCheckoutNext(nextParam) ?? readCheckoutResume();
+            if (nextDest) {
+              saveCheckoutResume(nextDest);
+            }
+            window.location.replace(withCheckoutNext("/sign-in", nextDest));
+          } else if (path.startsWith("/dashboard")) {
+            window.location.replace("/sign-in");
+          }
         }
       }
       const errorMessage =
         data.message || data.error || `HTTP error! status: ${response.status}`;
-      const err = new Error(
+      const err: ApiError = new Error(
         Array.isArray(errorMessage) ? errorMessage[0] : errorMessage
       );
-      (err as any).data = data;
-      (err as any).status = response.status;
+      err.data = data;
+      err.status = response.status;
       throw err;
     }
 
@@ -251,6 +324,35 @@ class ApiService {
   }
 
   // --- Transaction & Checkout APIs ---
+
+  async getCheckoutSession(id: string): Promise<CheckoutSession> {
+    return this.request<CheckoutSession>(
+      `/sexyyo/checkout/sessions/${encodeURIComponent(id)}`
+    );
+  }
+
+  async payCheckoutSession(
+    id: string,
+    currency: string,
+    pin: string
+  ): Promise<CheckoutSession> {
+    return this.request<CheckoutSession>(
+      `/sexyyo/checkout/sessions/${encodeURIComponent(id)}/pay`,
+      {
+        method: "POST",
+        body: JSON.stringify({ currency, pin }),
+      }
+    );
+  }
+
+  async cancelCheckoutSession(id: string): Promise<CheckoutSession> {
+    return this.request<CheckoutSession>(
+      `/sexyyo/checkout/sessions/${encodeURIComponent(id)}/cancel`,
+      {
+        method: "POST",
+      }
+    );
+  }
 
   async checkout(payload: CheckoutPayload): Promise<CheckoutResponse> {
     return this.request<CheckoutResponse>("/sexyyo/transaction/checkout", {

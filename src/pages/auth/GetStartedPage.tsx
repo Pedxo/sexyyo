@@ -4,12 +4,18 @@ import {
   } from 'lucide-react'
   
   import { useState } from 'react'
-  import { useNavigate } from 'react-router'
+  import { useLocation, useNavigate } from 'react-router'
   
   import Logo from '../../components/ui/Logo'
   import Button from '../../components/ui/Button'
   import SocialButton from '../../components/auth/SocialButton'
   import GoogleAuthModal from '../../components/auth/GoogleAuthModal'
+  import {
+    readCheckoutResume,
+    resolveCheckoutNext,
+    resolvePostAuthDestination,
+    withCheckoutNext,
+  } from '../../routes/checkoutResume'
   
   import googleIcon from '../../assets/icons/Google_icon.svg'
   
@@ -38,6 +44,10 @@ import {
     */
   
     const navigate = useNavigate()
+    const location = useLocation()
+    const nextDest =
+      resolveCheckoutNext(new URLSearchParams(location.search).get('next')) ??
+      readCheckoutResume()
     const [showGoogleModal, setShowGoogleModal] = useState(false)
   
     const handleBack = () => {
@@ -45,7 +55,7 @@ import {
     }
 
     const handleSignIn = () => {
-      navigate('/sign-in')
+      navigate(withCheckoutNext('/sign-in', nextDest))
     }
   
   
@@ -525,7 +535,9 @@ import {
         onClose={() => setShowGoogleModal(false)}
         onSuccess={() => {
           setShowGoogleModal(false)
-          navigate('/dashboard')
+          navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+            replace: true,
+          })
         }}
       />
       </main>

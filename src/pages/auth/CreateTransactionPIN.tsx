@@ -22,10 +22,19 @@ import {
   import { useAuthStore } from '../../store/auth.store'
   import stampBadge from '../../assets/icons/stamp_2.svg'
 import ValidationMessage from '../../components/auth/ValidationMessage'
+import { api } from '../../services/api'
+import { validateStrongPin } from '../../utils/credentialValidation'
+import {
+  readCheckoutResume,
+  resolveCheckoutNext,
+  saveCheckoutResume,
+  withCheckoutNext,
+} from '../../routes/checkoutResume'
   
   
   interface LocationState {
     pinCreated?: boolean
+    next?: string
   }
   
   
@@ -50,6 +59,17 @@ import ValidationMessage from '../../components/auth/ValidationMessage'
     const createTransactionPin = useAuthStore((state) => state.createTransactionPin,)
   
     const state = location.state as LocationState | null
+    const queryNext = resolveCheckoutNext(
+      new URLSearchParams(location.search).get('next'),
+    )
+    const nextDest =
+      resolveCheckoutNext(state?.next) ?? queryNext ?? readCheckoutResume()
+
+    useEffect(() => {
+      if (queryNext) {
+        saveCheckoutResume(queryNext)
+      }
+    }, [queryNext])
   
   
     /*
@@ -412,6 +432,12 @@ const handleContinue = () => {
 
   const transactionPin = pin.join('')
 
+  const pinValidationError = validateStrongPin(transactionPin)
+  if (pinValidationError) {
+    setError(pinValidationError)
+    return
+  }
+
   /*
     =========================================================
     STORE PIN IN ZUSTAND
@@ -423,10 +449,11 @@ const handleContinue = () => {
   createTransactionPin(transactionPin)
 
   navigate(
-    '/confirm-pin',
+    withCheckoutNext('/confirm-pin', nextDest),
     {
       state: {
         pin,
+        next: nextDest ?? undefined,
       },
     },
   )
@@ -440,20 +467,29 @@ const handleContinue = () => {
     */
   
     const handleBack = () => {
+      if (nextDest && api.getToken()) {
+        navigate(nextDest)
+        return
+      }
       navigate(-1)
     }
   
   
     /*
       ===========================================================
-      SUCCESS MODAL → SIGN IN
+      SUCCESS MODAL → SIGN IN / CHECKOUT
       ===========================================================
     */
   
     const handleGoToSignIn = () => {
       setShowSuccessModal(false)
-  
-      navigate('/sign-in')
+
+      if (nextDest && api.getToken()) {
+        navigate(nextDest, { replace: true })
+        return
+      }
+
+      navigate(withCheckoutNext('/sign-in', nextDest))
     }
   
   
@@ -622,7 +658,7 @@ const handleContinue = () => {
               <button
                 type="button"
                 onClick={() =>
-                  navigate('/sign-in')
+                  navigate(withCheckoutNext('/sign-in', nextDest))
                 }
                 className="
                   text-[14px]
@@ -859,6 +895,11 @@ const handleContinue = () => {
             {showSuccessModal && (
               <CreatePINSuccessModal
                 onContinue={handleGoToSignIn}
+                buttonLabel={
+                  nextDest && api.getToken()
+                    ? 'Return to checkout'
+                    : 'Go to Sign in'
+                }
               />
             )}
           </div>
@@ -911,7 +952,7 @@ const handleContinue = () => {
             <button
               type="button"
               onClick={() =>
-                navigate('/sign-in')
+                navigate(withCheckoutNext('/sign-in', nextDest))
               }
               className="
                 text-[13px]
@@ -1264,6 +1305,11 @@ const handleContinue = () => {
           {showSuccessModal && (
             <CreatePINSuccessModal
               onContinue={handleGoToSignIn}
+              buttonLabel={
+                nextDest && api.getToken()
+                  ? 'Return to checkout'
+                  : 'Go to Sign in'
+              }
             />
           )}
         </section>

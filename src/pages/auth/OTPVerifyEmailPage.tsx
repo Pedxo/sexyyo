@@ -26,12 +26,19 @@ import {
   import verifyEmailIcon from '../../assets/icons/verifyEmail_icon.svg'
   import stampBadge from '../../assets/icons/stamp_2.svg'
   import resendIcon from '../../assets/icons/resend_icon.svg'
+  import {
+    readCheckoutResume,
+    resolveCheckoutNext,
+    saveCheckoutResume,
+    withCheckoutNext,
+  } from '../../routes/checkoutResume'
   
   interface LocationState {
     email?: string
     expired?: boolean
     otpAlreadySent?: boolean
     otpWarning?: string
+    next?: string
   }
   
   
@@ -40,7 +47,14 @@ import {
     const location = useLocation()
   
     const state = location.state as LocationState | null
-    const email = state?.email || 'you@company.com'
+    const queryNext = resolveCheckoutNext(
+      new URLSearchParams(location.search).get('next'),
+    )
+    const nextDest =
+      resolveCheckoutNext(state?.next) ?? queryNext ?? readCheckoutResume()
+
+    const [resolvedEmail, setResolvedEmail] = useState('')
+    const email = state?.email || resolvedEmail || 'you@company.com'
     const [otp, setOtp] = useState([
       '',
       '',
@@ -78,6 +92,30 @@ import {
   Starts automatically when the OTP page renders.
 */
 useEffect(() => {
+    if (nextDest) {
+      saveCheckoutResume(nextDest)
+    }
+  }, [nextDest])
+
+useEffect(() => {
+    if (state?.email || !api.getToken()) {
+      return
+    }
+    let cancelled = false
+    api
+      .getMe()
+      .then((res) => {
+        if (!cancelled && res?.user?.email) {
+          setResolvedEmail(res.user.email)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [state?.email])
+
+useEffect(() => {
     if (state?.otpAlreadySent) {
       return
     }
@@ -93,7 +131,12 @@ useEffect(() => {
             setError(res.message)
           }
         })
-        .catch((err) => console.warn('sendOtp error:', err?.message || err))
+        .catch((err: unknown) =>
+          console.warn(
+            'sendOtp error:',
+            err instanceof Error ? err.message : err,
+          ),
+        )
     }
   }, [email, state?.otpAlreadySent])
 
@@ -376,8 +419,11 @@ const handleVerify = async () => {
     if (res?.success) {
       verified = true
     }
-  } catch (err: any) {
-    verifyError = err?.message || 'Invalid or expired verification code.'
+  } catch (err: unknown) {
+    verifyError =
+      err instanceof Error
+        ? err.message
+        : 'Invalid or expired verification code.'
   }
 
   setLoading(false);
@@ -414,7 +460,11 @@ const handleVerify = async () => {
     */
   
     const handleBack = () => {
-      navigate('/create-account')
+      if (!state?.email && api.getToken() && nextDest) {
+        navigate(nextDest)
+        return
+      }
+      navigate(withCheckoutNext('/create-account', nextDest))
     }
   
     /*
@@ -432,7 +482,7 @@ const handleVerify = async () => {
   
       setShowExpiredModal(false)
   
-      navigate('/create-account')
+      navigate(withCheckoutNext('/create-account', nextDest))
     }
 
  
@@ -468,8 +518,12 @@ const handleResendOtp = async () => {
       if (res && res.email_sent === false && res.message) {
         setError(res.message)
       }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to resend verification email.')
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to resend verification email.',
+      )
     }
   }
 
@@ -549,7 +603,7 @@ const handleResendOtp = async () => {
     const handleDifferentEmail = () => {
       setShowExpiredModal(false)
   
-      navigate('/create-account')
+      navigate(withCheckoutNext('/create-account', nextDest))
     }
   
     /*
@@ -559,7 +613,7 @@ const handleResendOtp = async () => {
     */
   
     const handleContinue = () => {
-      navigate('/dashboard', { replace: true })
+      navigate(nextDest || '/dashboard', { replace: true })
     }
   
     /*
@@ -714,7 +768,7 @@ const handleResendOtp = async () => {
               <button
                 type="button"
                 onClick={() =>
-                  navigate('/sign-in')
+                  navigate(withCheckoutNext('/sign-in', nextDest))
                 }
                 className="
                   text-[14px]
@@ -1088,7 +1142,7 @@ const handleResendOtp = async () => {
             <button
               type="button"
               onClick={() =>
-                navigate('/sign-in')
+                navigate(withCheckoutNext('/sign-in', nextDest))
               }
               className="
                 text-[13px]
