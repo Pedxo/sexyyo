@@ -173,6 +173,12 @@ function SignInPage() {
           setWrongPassword(false);
           setSubmitted(false);
           setLoading(false);
+          if (loginRes.user && !loginRes.user.has_pin) {
+            navigate(withCheckoutNext('/create-transaction-pin', nextDest), {
+              replace: true,
+            });
+            return;
+          }
           navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
             replace: true,
           });
