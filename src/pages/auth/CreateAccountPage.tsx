@@ -150,6 +150,7 @@ function CreateAccountPage({
     
       setLoading(true)
 
+      let registeredRes: Awaited<ReturnType<typeof api.register>> | null = null
       try {
         const res = await api.register({
           email: email.trim().toLowerCase(),
@@ -158,6 +159,7 @@ function CreateAccountPage({
           last_name: lastName.trim(),
           transaction_pin: transactionPin.trim(),
         })
+        registeredRes = res
         if (res?.token) {
           api.setToken(res.token)
         }
@@ -181,6 +183,18 @@ function CreateAccountPage({
       )
     
       setLoading(false)
+      if (registeredRes?.token && registeredRes?.user?.email_verified) {
+        if (!registeredRes.user.has_pin) {
+          navigate(withCheckoutNext('/create-transaction-pin', nextDest), {
+            replace: true,
+          })
+          return
+        }
+        navigate(resolvePostAuthDestination(location.search, '/dashboard'), {
+          replace: true,
+        })
+        return
+      }
       setShowVerifyModal(true)
     }
   
