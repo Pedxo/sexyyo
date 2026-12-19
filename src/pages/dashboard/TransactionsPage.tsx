@@ -40,21 +40,40 @@ export default function TransactionsPage() {
   const fetchHistory = async () => {
     setLoading(true)
     try {
-      const res = await api.getTransactionHistory(50, 0)
+      const res = await api.getTransactionHistory(100, 0)
       if (res && Array.isArray(res.items)) {
-        const mapped: TransactionItem[] = res.items.map((item: any) => ({
-          id: item.id,
-          payment_ref: item.payment_ref,
-          amount: Number(item.amount || 0),
-          currency: item.currency || 'USD',
-          type: item.type === 'DEPOSIT' ? 'DEPOSIT' : item.type === 'PAYOUT' ? (item.description?.includes('checkout') ? 'CHECKOUT' : 'PAYOUT') : 'TRANSFER',
-          status: item.status || 'SUCCESSFUL',
-          narration: item.narration,
-          description: item.description,
-          initiator_name: item.initiator_name,
-          recipient_name: item.recipient_name,
-          created_at: item.created_at || new Date().toISOString(),
-        }))
+        const mapped: TransactionItem[] = res.items.map((item: any) => {
+          const ref = String(item.payment_ref || '').toUpperCase()
+          const desc = String(item.description || item.narration || '').toLowerCase()
+          const rawCategory = String(item.category || '').toUpperCase()
+          let resolvedType: TransactionItem['type']
+          if (rawCategory === 'CHECKOUT' || rawCategory === 'DEPOSIT' || rawCategory === 'TRANSFER' || rawCategory === 'PAYOUT') {
+            resolvedType = rawCategory as TransactionItem['type']
+          } else if (item.checkout || ref.startsWith('CHK-') || desc.includes('checkout')) {
+            resolvedType = 'CHECKOUT'
+          } else if (ref.startsWith('TRF-')) {
+            resolvedType = 'TRANSFER'
+          } else if (ref.startsWith('DEP-') || item.type === 'DEPOSIT') {
+            resolvedType = 'DEPOSIT'
+          } else if (ref.startsWith('WTH-') || desc.includes('withdraw') || desc.includes('payout')) {
+            resolvedType = 'PAYOUT'
+          } else {
+            resolvedType = 'TRANSFER'
+          }
+          return {
+            id: item.id,
+            payment_ref: item.payment_ref,
+            amount: Number(item.amount || 0),
+            currency: item.currency || 'USD',
+            type: resolvedType,
+            status: item.status || 'SUCCESSFUL',
+            narration: item.narration,
+            description: item.description,
+            initiator_name: item.initiator_name,
+            recipient_name: item.recipient_name,
+            created_at: item.created_at || new Date().toISOString(),
+          }
+        })
         setTransactions(mapped)
       }
     } catch (err) {
@@ -72,7 +91,11 @@ export default function TransactionsPage() {
   const filtered = useMemo(() => {
     return transactions.filter((t) => {
       // Type filter
-      if (selectedType !== 'ALL' && t.type !== selectedType) return false
+      if (selectedType === 'DEPOSIT') {
+        if (!(t.type === 'DEPOSIT' || (t.type === 'TRANSFER' && t.amount > 0))) return false
+      } else if (selectedType !== 'ALL' && t.type !== selectedType) {
+        return false
+      }
       // Currency filter
       if (selectedCurrency !== 'ALL' && t.currency !== selectedCurrency) return false
       // Search

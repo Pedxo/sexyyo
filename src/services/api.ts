@@ -69,6 +69,18 @@ export interface CheckoutResponse {
   new_balance: number;
 }
 
+export interface ApiBeneficiary {
+  id: number;
+  user_id: number;
+  recipient_user_id: number;
+  recipient_account_number: string;
+  recipient_name: string;
+  recipient_email?: string | null;
+  currency: string;
+  nickname?: string | null;
+  created_at: string;
+}
+
 export interface CheckoutQuote {
   currency: string;
   rate: number;
@@ -401,6 +413,29 @@ class ApiService {
       `/sexyyo/transaction/lookup-recipient?query=${encodeURIComponent(
         query
       )}&currency=${encodeURIComponent(currency)}`
+    );
+  }
+
+  async getBeneficiaries(currency?: string): Promise<ApiBeneficiary[]> {
+    const qs = currency ? `?currency=${encodeURIComponent(currency)}` : "";
+    return this.request<ApiBeneficiary[]>(`/sexyyo/transaction/beneficiaries${qs}`);
+  }
+
+  async saveBeneficiary(payload: {
+    recipient_query: string;
+    currency: string;
+    nickname?: string;
+  }): Promise<ApiBeneficiary> {
+    return this.request<ApiBeneficiary>("/sexyyo/transaction/beneficiaries", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async deleteBeneficiary(id: number): Promise<{ success: boolean; id: number }> {
+    return this.request<{ success: boolean; id: number }>(
+      `/sexyyo/transaction/beneficiaries/${id}`,
+      { method: "DELETE" }
     );
   }
 
