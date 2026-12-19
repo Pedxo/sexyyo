@@ -29,6 +29,12 @@ export const CURRENCY_META: Record<string, CurrencyMeta> = {
     flag: '🇬🇧',
     symbol: '£',
   },
+  EUR: {
+    code: 'EUR',
+    name: 'Euro',
+    flag: '🇪🇺',
+    symbol: '€',
+  },
   USDT: {
     code: 'USDT',
     name: 'Tether',
