@@ -8,14 +8,20 @@ import {
   UserCheck,
   X,
   ArrowUpRight,
+  QrCode,
+  BookmarkPlus,
 } from 'lucide-react'
-import { api, type ApiAccount } from '../../../services/api'
+import { api, type ApiAccount, type ApiBeneficiary } from '../../../services/api'
 import { useDashboardStore } from '../../../store/dashboard.store'
+import QrScannerModal from './QrScannerModal'
+import { parsePedxoQrPayload } from '../../../utils/pedxoQr'
 
 interface TransferModalProps {
   isOpen: boolean
   onClose: () => void
   onSuccess?: () => void
+  initialCurrency?: string
+  initialRecipient?: string
 }
 
 const WALLET_CONFIG = [
@@ -27,10 +33,19 @@ const WALLET_CONFIG = [
   { code: 'USDC', name: 'USD Coin (USDC)', symbol: '◎', flag: '🪙', defaultBalance: 1500.0 },
 ]
 
-export default function TransferModal({ isOpen, onClose, onSuccess }: TransferModalProps) {
+export default function TransferModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialCurrency,
+  initialRecipient,
+}: TransferModalProps) {
   const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
-  const [selectedCurrency, setSelectedCurrency] = useState('NGN')
-  const [recipientQuery, setRecipientQuery] = useState('')
+  const [selectedCurrency, setSelectedCurrency] = useState(initialCurrency || 'NGN')
+  const [recipientQuery, setRecipientQuery] = useState(initialRecipient || '')
+  const [beneficiaries, setBeneficiaries] = useState<ApiBeneficiary[]>([])
+  const [saveAsBeneficiary, setSaveAsBeneficiary] = useState(false)
+  const [showQrScanner, setShowQrScanner] = useState(false)
   const [resolvedRecipient, setResolvedRecipient] = useState<{
     name: string
     accountNumber: string
@@ -57,13 +72,24 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
 
   useEffect(() => {
     if (isOpen) {
+      if (initialCurrency) setSelectedCurrency(initialCurrency)
+      if (initialRecipient !== undefined) setRecipientQuery(initialRecipient)
       api.getBalances()
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) setWallets(data)
         })
         .catch(() => {})
     }
-  }, [isOpen])
+  }, [isOpen, initialCurrency, initialRecipient])
+
+  useEffect(() => {
+    if (!isOpen) return
+    api.getBeneficiaries(selectedCurrency)
+      .then((list) => {
+        if (Array.isArray(list)) setBeneficiaries(list)
+      })
+      .catch(() => setBeneficiaries([]))
+  }, [isOpen, selectedCurrency])
 
   // Recipient resolution debounce
   useEffect(() => {
@@ -155,6 +181,15 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
         narration: narration || `Transfer to ${resolvedRecipient?.name || recipientQuery.trim()}`,
         pin: fullPin,
       })
+
+      if (saveAsBeneficiary) {
+        api
+          .saveBeneficiary({
+            recipient_query: resolvedRecipient?.accountNumber || recipientQuery.trim(),
+            currency: selectedCurrency,
+          })
+          .catch(() => {})
+      }
 
       setReceipt({
         ...res,
@@ -396,9 +431,39 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
 
               {/* Recipient Input */}
               <div>
-                <label className="block text-xs font-semibold text-[#080C09] mb-1.5">
-                  Recipient Pedxo Account Number / Email
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[#080C09]">
+                    Recipient Pedxo Account Number / Email
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrScanner(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#1CA045]/30 bg-[#E8F7ED] px-2.5 py-1 text-[11px] font-semibold text-[#1CA045] hover:bg-[#1CA045] hover:text-white transition"
+                  >
+                    <QrCode size={12} />
+                    <span>Scan QR</span>
+                  </button>
+                </div>
+
+                {beneficiaries.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {beneficiaries.slice(0, 5).map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setRecipientQuery(b.recipient_account_number)}
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                          recipientQuery.trim() === b.recipient_account_number
+                            ? 'border-[#1CA045] bg-[#E8F7ED] text-[#1CA045]'
+                            : 'border-[#E2E6E2] bg-[#FAFBF9] text-[#080C09] hover:border-[#1CA045]'
+                        }`}
+                      >
+                        {b.nickname || b.recipient_name} · {b.recipient_account_number.slice(-4)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <div className="relative">
                   <input
                     type="text"
@@ -485,6 +550,18 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
                 />
               </div>
 
+              {/* Save Beneficiary */}
+              <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-[#6E736E]">
+                <input
+                  type="checkbox"
+                  checked={saveAsBeneficiary}
+                  onChange={(e) => setSaveAsBeneficiary(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#E2E6E2] text-[#1CA045] focus:ring-[#1CA045]"
+                />
+                <BookmarkPlus size={14} className="text-[#1CA045]" />
+                <span>Save as Pedxo beneficiary for quick transfers</span>
+              </label>
+
               {/* Submit */}
               <button
                 type="submit"
@@ -497,6 +574,22 @@ export default function TransferModal({ isOpen, onClose, onSuccess }: TransferMo
           </div>
         )}
       </div>
+
+      <QrScannerModal
+        isOpen={showQrScanner}
+        onClose={() => setShowQrScanner(false)}
+        onScan={(rawText) => {
+          const parsed = parsePedxoQrPayload(rawText)
+          if (parsed) {
+            if (parsed.currency) setSelectedCurrency(parsed.currency)
+            setRecipientQuery(parsed.accountNumber)
+            setError(null)
+          } else {
+            setError('Could not read a valid Pedxo wallet QR code.')
+          }
+          setShowQrScanner(false)
+        }}
+      />
     </div>
   )
 }

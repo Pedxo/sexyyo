@@ -4,12 +4,16 @@ import {
   ArrowLeftRight,
   Copy,
   Check,
+  QrCode,
+  X,
 } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import DepositModal from '../../components/dashboard/modals/DepositModal'
 import TransferModal from '../../components/dashboard/modals/TransferModal'
 import WithdrawModal from '../../components/dashboard/modals/WithdrawModal'
 import { api, type ApiAccount } from '../../services/api'
 import { useDashboardStore } from '../../store/dashboard.store'
+import { buildPedxoTransferQrValue } from '../../utils/pedxoQr'
 
 interface WalletCardData {
   currency: string
@@ -106,7 +110,14 @@ export default function WalletsPage() {
   // Modals
   const [showDepositModal, setShowDepositModal] = useState(false)
   const [showTransferModal, setShowTransferModal] = useState(false)
+  const [transferCurrency, setTransferCurrency] = useState<string>('NGN')
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
+  const [qrWallet, setQrWallet] = useState<{
+    currency: string
+    symbol: string
+    accountNumber: string
+    accountName?: string
+  } | null>(null)
 
   const setSelectedCurrency = useDashboardStore((state) => state.setSelectedCurrency)
 
@@ -134,6 +145,7 @@ export default function WalletsPage() {
 
   const openTransfer = (cur: string) => {
     setSelectedCurrency(cur as any)
+    setTransferCurrency(cur)
     setShowTransferModal(true)
   }
 
@@ -276,6 +288,43 @@ export default function WalletsPage() {
                   ))}
                 </div>
                 )}
+
+                {remoteAccount?.account_number && (
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#1CA045]/20 bg-[#E8F7ED]/60 px-3 py-2 text-[11px]">
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-medium text-[#6E736E]">
+                        Pedxo Wallet ID (P2P)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(`${w.currency}-pedxo`, remoteAccount.account_number)}
+                        className="flex items-center gap-1 font-mono font-bold text-[#080C09] hover:text-[#1CA045]"
+                      >
+                        <span>{remoteAccount.account_number}</span>
+                        {copiedId === `${w.currency}-pedxo` ? (
+                          <Check size={11} className="text-[#1CA045]" />
+                        ) : (
+                          <Copy size={11} />
+                        )}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQrWallet({
+                          currency: w.currency,
+                          symbol: w.symbol,
+                          accountNumber: remoteAccount.account_number,
+                          accountName: remoteAccount.account_name,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#1CA045]/30 px-2.5 py-1.5 text-[11px] font-semibold text-[#1CA045] hover:bg-[#1CA045] hover:text-white transition shrink-0"
+                    >
+                      <QrCode size={13} />
+                      <span>My QR</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -317,6 +366,7 @@ export default function WalletsPage() {
       />
       <TransferModal
         isOpen={showTransferModal}
+        initialCurrency={transferCurrency}
         onClose={() => {
           setShowTransferModal(false)
           loadBalances()
@@ -329,6 +379,62 @@ export default function WalletsPage() {
           loadBalances()
         }}
       />
+
+      {qrWallet && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setQrWallet(null)
+          }}
+        >
+          <div className="relative w-full max-w-sm rounded-[28px] border border-[#E2E6E2] bg-white p-6 text-center shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setQrWallet(null)}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-[#8A8F8A] hover:bg-[#F0F2F0] hover:text-[#080C09]"
+            >
+              <X size={18} />
+            </button>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#1CA045]">
+              Receive {qrWallet.currency} via Pedxo
+            </p>
+            <h3 className="mt-1 text-lg font-bold text-[#080C09]">
+              {qrWallet.accountName || 'Pedxo Wallet'}
+            </h3>
+            <p className="mt-0.5 text-xs text-[#6E736E]">
+              Another Pedxo Pay user can scan this QR code to transfer {qrWallet.currency} instantly.
+            </p>
+
+            <div className="my-5 inline-flex items-center justify-center rounded-2xl border border-[#E2E6E2] bg-white p-4 shadow-sm">
+              <QRCodeSVG
+                value={buildPedxoTransferQrValue({
+                  accountNumber: qrWallet.accountNumber,
+                  currency: qrWallet.currency,
+                  name: qrWallet.accountName,
+                })}
+                size={210}
+                includeMargin
+              />
+            </div>
+
+            <div className="rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 flex items-center justify-between text-xs">
+              <span className="text-[#6E736E]">Pedxo Account</span>
+              <button
+                type="button"
+                onClick={() => handleCopy('qr-modal-acct', qrWallet.accountNumber)}
+                className="flex items-center gap-1.5 font-mono font-bold text-[#080C09] hover:text-[#1CA045]"
+              >
+                <span>{qrWallet.accountNumber}</span>
+                {copiedId === 'qr-modal-acct' ? (
+                  <Check size={13} className="text-[#1CA045]" />
+                ) : (
+                  <Copy size={13} />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

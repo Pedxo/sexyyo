@@ -1,70 +1,97 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
-  Building2,
-  Coins,
   Plus,
   ArrowUpRight,
   ShieldCheck,
   Trash2,
+  UserCheck,
+  Send,
+  AlertCircle,
 } from 'lucide-react'
 import WithdrawModal from '../../components/dashboard/modals/WithdrawModal'
-
-interface Beneficiary {
-  id: string
-  name: string
-  type: 'bank' | 'crypto'
-  account: string
-  institutionOrNetwork: string
-  currency: string
-}
-
-const STORAGE_KEY = 'pedxo_saved_beneficiaries'
+import TransferModal from '../../components/dashboard/modals/TransferModal'
+import { api, type ApiBeneficiary } from '../../services/api'
 
 export default function PayoutsPage() {
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      return raw ? JSON.parse(raw) : []
-    } catch {
-      return []
-    }
-  })
+  const [beneficiaries, setBeneficiaries] = useState<ApiBeneficiary[]>([])
+  const [loadingList, setLoadingList] = useState(true)
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
+  const [quickTransfer, setQuickTransfer] = useState<{ currency: string; recipient: string } | null>(null)
 
-  // New beneficiary state
-  const [newName, setNewName] = useState('')
-  const [newType, setNewType] = useState<'bank' | 'crypto'>('bank')
-  const [newAccount, setNewAccount] = useState('')
-  const [newInstitution, setNewInstitution] = useState('')
+  // New Pedxo beneficiary state
+  const [recipientQuery, setRecipientQuery] = useState('')
   const [newCurrency, setNewCurrency] = useState('NGN')
+  const [nickname, setNickname] = useState('')
+  const [resolving, setResolving] = useState(false)
+  const [resolvedName, setResolvedName] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
-  const handleAddBeneficiary = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newName.trim() || !newAccount.trim()) return
-
-    const created: Beneficiary = {
-      id: Date.now().toString(),
-      name: newName.trim(),
-      type: newType,
-      account: newAccount.trim(),
-      institutionOrNetwork: newInstitution.trim() || (newType === 'bank' ? 'Bank Partner' : 'Crypto Rail'),
-      currency: newCurrency,
+  const loadBeneficiaries = async () => {
+    setLoadingList(true)
+    try {
+      const list = await api.getBeneficiaries()
+      setBeneficiaries(Array.isArray(list) ? list : [])
+    } catch {
+      setBeneficiaries([])
+    } finally {
+      setLoadingList(false)
     }
-
-    const next = [created, ...beneficiaries]
-    setBeneficiaries(next)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    setNewName('')
-    setNewAccount('')
-    setNewInstitution('')
-    setShowAddModal(false)
   }
 
-  const handleDelete = (id: string) => {
-    const next = beneficiaries.filter((b) => b.id !== id)
-    setBeneficiaries(next)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  useEffect(() => {
+    loadBeneficiaries()
+  }, [])
+
+  useEffect(() => {
+    const q = recipientQuery.trim()
+    if (!showAddModal || q.length < 4) {
+      setResolvedName(null)
+      return
+    }
+    const timer = setTimeout(async () => {
+      setResolving(true)
+      try {
+        const res = await api.lookupRecipient(q, newCurrency)
+        setResolvedName(res?.name || null)
+      } catch {
+        setResolvedName(null)
+      } finally {
+        setResolving(false)
+      }
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [recipientQuery, newCurrency, showAddModal])
+
+  const handleAddBeneficiary = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!recipientQuery.trim()) return
+    setFormError(null)
+    setSaving(true)
+    try {
+      await api.saveBeneficiary({
+        recipient_query: recipientQuery.trim(),
+        currency: newCurrency,
+        nickname: nickname.trim() || undefined,
+      })
+      setRecipientQuery('')
+      setNickname('')
+      setResolvedName(null)
+      setShowAddModal(false)
+      await loadBeneficiaries()
+    } catch (err: any) {
+      setFormError(err?.message || 'Could not find a verified Pedxo Pay user for that account.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (id: number) => {
+    try {
+      await api.deleteBeneficiary(id)
+      setBeneficiaries((prev) => prev.filter((b) => b.id !== id))
+    } catch {}
   }
 
   return (
@@ -132,52 +159,77 @@ export default function PayoutsPage() {
 
       {/* Beneficiaries List */}
       <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 shadow-[0px_8px_24px_-8px_#080C091F]">
-        <h2 className="text-base font-bold text-[#080C09] mb-4">Saved Beneficiaries</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {beneficiaries.map((b) => (
-            <div
-              key={b.id}
-              className="rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4 flex flex-col justify-between hover:border-[#1CA045]/60 transition"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#E2E6E2] text-[#080C09]">
-                      {b.type === 'bank' ? <Building2 size={15} /> : <Coins size={15} />}
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#080C09]">{b.name}</h4>
-                      <p className="text-[10px] text-[#6E736E]">{b.institutionOrNetwork}</p>
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-white border border-[#E2E6E2] px-2 py-0.5 text-[10px] font-bold text-[#080C09]">
-                    {b.currency}
-                  </span>
-                </div>
-
-                <div className="mt-4 border-t border-[#E2E6E2]/50 pt-2 font-mono text-xs font-semibold text-[#080C09]">
-                  {b.account}
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between pt-2 border-t border-[#E2E6E2]/50 text-xs">
-                <button
-                  onClick={() => setShowWithdrawModal(true)}
-                  className="font-semibold text-[#1CA045] hover:underline"
-                >
-                  Send payout
-                </button>
-                <button
-                  onClick={() => handleDelete(b.id)}
-                  className="text-[#8A8F8A] hover:text-rose-600 transition p-1"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-base font-bold text-[#080C09]">Saved Pedxo Beneficiaries</h2>
+          <span className="text-xs text-[#6E736E]">{beneficiaries.length} saved</span>
         </div>
+
+        {loadingList ? (
+          <p className="text-xs text-[#6E736E] py-6 text-center">Loading saved beneficiaries...</p>
+        ) : beneficiaries.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#E2E6E2] bg-[#FAFBF9] p-8 text-center">
+            <p className="text-xs font-semibold text-[#080C09]">No saved Pedxo beneficiaries yet</p>
+            <p className="mt-1 text-[11px] text-[#6E736E]">
+              Save another Pedxo Pay user&apos;s account number or email for one-tap transfers.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {beneficiaries.map((b) => (
+              <div
+                key={b.id}
+                className="rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4 flex flex-col justify-between hover:border-[#1CA045]/60 transition"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E8F7ED] text-[#1CA045]">
+                        <UserCheck size={15} />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-[#080C09]">
+                          {b.nickname || b.recipient_name}
+                        </h4>
+                        <p className="text-[10px] text-[#6E736E]">
+                          {b.nickname ? b.recipient_name : b.recipient_email || 'Pedxo Pay Wallet'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="rounded-full bg-white border border-[#E2E6E2] px-2 py-0.5 text-[10px] font-bold text-[#080C09]">
+                      {b.currency}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 border-t border-[#E2E6E2]/50 pt-2 font-mono text-xs font-semibold text-[#080C09]">
+                    {b.recipient_account_number}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between pt-2 border-t border-[#E2E6E2]/50 text-xs">
+                  <button
+                    onClick={() =>
+                      setQuickTransfer({
+                        currency: b.currency,
+                        recipient: b.recipient_account_number,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 font-semibold text-[#1CA045] hover:underline"
+                  >
+                    <Send size={12} />
+                    <span>Quick Transfer</span>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(b.id)}
+                    className="text-[#8A8F8A] hover:text-rose-600 transition p-1"
+                    title="Remove beneficiary"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Add Beneficiary Modal */}
@@ -189,67 +241,30 @@ export default function PayoutsPage() {
           }}
         >
           <div className="relative w-full max-w-md rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-2xl">
-            <h3 className="text-lg font-bold text-[#080C09] mb-1">Add Payout Beneficiary</h3>
+            <h3 className="text-lg font-bold text-[#080C09] mb-1">Save Pedxo Beneficiary</h3>
             <p className="text-xs text-[#6E736E] mb-5">
-              Save a verified bank account or external crypto wallet for one-click payouts.
+              Save another Pedxo Pay user&apos;s wallet account for instant zero-fee transfers.
             </p>
+
+            {formError && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800 flex items-center gap-2">
+                <AlertCircle size={15} className="shrink-0 text-rose-600" />
+                <span>{formError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleAddBeneficiary} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  Beneficiary Type
-                </label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNewType('bank')}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-bold transition ${
-                      newType === 'bank'
-                        ? 'border-[#1CA045] bg-[#E8F7ED] text-[#1CA045]'
-                        : 'border-[#E2E6E2] bg-white text-[#6E736E]'
-                    }`}
-                  >
-                    Bank Account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewType('crypto')}
-                    className={`flex-1 rounded-xl border py-2 text-xs font-bold transition ${
-                      newType === 'crypto'
-                        ? 'border-[#1CA045] bg-[#E8F7ED] text-[#1CA045]'
-                        : 'border-[#E2E6E2] bg-white text-[#6E736E]'
-                    }`}
-                  >
-                    Crypto Address
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  Beneficiary Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Clarissa Adeleke"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  Currency
+                  Wallet Currency
                 </label>
                 <select
                   value={newCurrency}
                   onChange={(e) => setNewCurrency(e.target.value)}
                   className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs font-semibold text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 >
-                                    <option value="NGN">NGN (₦)</option>
-                <option value="USD">USD ($)</option>
+                  <option value="NGN">NGN (₦)</option>
+                  <option value="USD">USD ($)</option>
                   <option value="GBP">GBP (£)</option>
                   <option value="EUR">EUR (€)</option>
                   <option value="USDT">USDT (₮)</option>
@@ -259,29 +274,37 @@ export default function PayoutsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  {newType === 'bank' ? 'Bank Name' : 'Crypto Network'}
+                  Pedxo Account Number or Email
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={newType === 'bank' ? 'e.g. Providus Bank' : 'e.g. Solana SPL'}
-                  value={newInstitution}
-                  onChange={(e) => setNewInstitution(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
+                  placeholder="Enter 10-digit Pedxo account or email"
+                  value={recipientQuery}
+                  onChange={(e) => setRecipientQuery(e.target.value)}
+                  className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 />
+                {resolving && (
+                  <p className="mt-1 text-[11px] text-[#6E736E]">Looking up Pedxo user...</p>
+                )}
+                {!resolving && resolvedName && (
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-[#E8F7ED] px-2.5 py-1 text-[11px] font-semibold text-[#1CA045]">
+                    <UserCheck size={12} />
+                    <span>{resolvedName}</span>
+                  </div>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  {newType === 'bank' ? 'Account Number / IBAN' : 'Wallet Address'}
+                  Nickname (Optional)
                 </label>
                 <input
                   type="text"
-                  required
-                  placeholder={newType === 'bank' ? 'Enter account number' : 'Paste address'}
-                  value={newAccount}
-                  onChange={(e) => setNewAccount(e.target.value)}
-                  className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
+                  placeholder="e.g. Alex Operations"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 />
               </div>
 
@@ -295,9 +318,10 @@ export default function PayoutsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 rounded-full bg-[#1CA045] py-2.5 text-xs font-semibold text-white hover:bg-[#005F21]"
+                  disabled={saving}
+                  className="flex-1 rounded-full bg-[#1CA045] py-2.5 text-xs font-semibold text-white hover:bg-[#005F21] disabled:opacity-50"
                 >
-                  Save Beneficiary
+                  {saving ? 'Saving...' : 'Save Beneficiary'}
                 </button>
               </div>
             </form>
@@ -309,6 +333,14 @@ export default function PayoutsPage() {
       <WithdrawModal
         isOpen={showWithdrawModal}
         onClose={() => setShowWithdrawModal(false)}
+      />
+
+      {/* Quick Transfer Modal */}
+      <TransferModal
+        isOpen={Boolean(quickTransfer)}
+        initialCurrency={quickTransfer?.currency}
+        initialRecipient={quickTransfer?.recipient}
+        onClose={() => setQuickTransfer(null)}
       />
     </div>
   )
