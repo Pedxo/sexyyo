@@ -76,6 +76,7 @@ function CreateAccountPage({
   const [otpWarning, setOtpWarning] = useState('')
   const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false)
+  const [showPedxoAccountModal, setShowPedxoAccountModal] = useState(false)
 
   const passwordChecks = getPasswordChecks(password, {
     email,
@@ -450,10 +451,12 @@ function CreateAccountPage({
             >
               <button
                 type="button"
+                onClick={() => setShowPedxoAccountModal(true)}
                 className="
                   flex
                   h-[44px]
                   w-full
+                  cursor-pointer
                   items-center
                   justify-center
                   gap-2
@@ -462,6 +465,7 @@ function CreateAccountPage({
                   text-[14px]
                   font-medium
                   shadow-sm
+                  hover:bg-gray-50
                 "
               >
                 <img src={EmailIcon} alt="email"/>
@@ -809,10 +813,12 @@ function CreateAccountPage({
         >
           <button
             type="button"
+            onClick={() => setShowPedxoAccountModal(true)}
             className="
               flex
               h-[44px]
               w-full
+              cursor-pointer
               items-center
               justify-center
               gap-1.5
@@ -822,6 +828,7 @@ function CreateAccountPage({
               font-medium
               shadow-sm
               px-2
+              hover:bg-gray-50
             "
           >
             <img src={EmailIcon} alt="email" className="w-3 h-3"/>
@@ -1072,7 +1079,7 @@ function CreateAccountPage({
           loading={loading}
           />
         )}
-       <GoogleAuthModal
+      <GoogleAuthModal
         isOpen={showGoogleModal}
         onClose={() => setShowGoogleModal(false)}
         onSuccess={() => {
@@ -1082,6 +1089,63 @@ function CreateAccountPage({
           });
         }}
       />
+
+      {showPedxoAccountModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={() => setShowPedxoAccountModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-pedxo-border bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F6EC]">
+                <img src={EmailIcon} alt="email" className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-pedxo-black">
+                  Already have a Pedxo.com account?
+                </h3>
+                <p className="text-xs text-pedxo-gray">
+                  No need to create a new wallet account from scratch.
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-pedxo-gray">
+              If you already have an account on <strong>Pedxo.com</strong>, simply go to{' '}
+              <strong>Sign in</strong> and enter your Pedxo.com email address and password.
+              Your Pedxo Pay wallet will sync automatically.
+            </p>
+
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowPedxoAccountModal(false)}
+                className="rounded-full border border-pedxo-border px-5 py-2.5 text-xs font-medium text-pedxo-black hover:bg-gray-50 transition"
+              >
+                Stay here
+              </button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setShowPedxoAccountModal(false)
+                  if (onSignIn && !nextDest) {
+                    onSignIn()
+                  } else {
+                    navigate(withCheckoutNext('/sign-in', nextDest))
+                  }
+                }}
+                className="h-[42px] px-5 text-xs"
+              >
+                Go to Sign in
+                <ArrowRight size={15} strokeWidth={1.8} />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
      )
     }
