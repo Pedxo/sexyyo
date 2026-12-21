@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
+  AlertTriangle,
   Ban,
   CheckCircle2,
   LogOut,
   PlusCircle,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldAlert,
   Users,
@@ -33,6 +35,24 @@ export default function AdminDashboardPage() {
   const [topUpAmount, setTopUpAmount] = useState('')
   const [topUpNarration, setTopUpNarration] = useState('')
   const [submittingTopUp, setSubmittingTopUp] = useState(false)
+
+  // 2-step Refund Modal State
+  const [refundTarget, setRefundTarget] = useState<{
+    mode: 'transaction' | 'manual'
+    transactionId?: number
+    paymentRef?: string
+    fromName?: string
+    fromAccount: string
+    toName?: string
+    toAccount: string
+    currency: string
+    amount: string
+  } | null>(null)
+  const [refundReason, setRefundReason] = useState('')
+  const [refundStep, setRefundStep] = useState<'REVIEW' | 'CONFIRM'>('REVIEW')
+  const [refundReconfirmed, setRefundReconfirmed] = useState(false)
+  const [refundError, setRefundError] = useState('')
+  const [submittingRefund, setSubmittingRefund] = useState(false)
 
   const loadData = async (q = search) => {
     setError('')
@@ -145,6 +165,75 @@ export default function AdminDashboardPage() {
     navigate('/admin/login', { replace: true })
   }
 
+  const openTransactionRefund = (t: any) => {
+    setRefundError('')
+    setRefundReason('')
+    setRefundStep('REVIEW')
+    setRefundReconfirmed(false)
+    setRefundTarget({
+      mode: 'transaction',
+      transactionId: t.id,
+      paymentRef: t.payment_ref,
+      fromName: t.recipient_name || 'Refunding User',
+      fromAccount: t.recipient_accountNumber || t.account_number || '',
+      toName: t.initiator_name || 'Fundee Recipient',
+      toAccount: t.initiator_accountNumber || '',
+      currency: t.currency || 'USD',
+      amount: String(Math.abs(Number(t.amount || 0))),
+    })
+  }
+
+  const openManualRefund = () => {
+    setRefundError('')
+    setRefundReason('')
+    setRefundStep('REVIEW')
+    setRefundReconfirmed(false)
+    setRefundTarget({
+      mode: 'manual',
+      fromAccount: '',
+      toAccount: '',
+      currency: 'NGN',
+      amount: '',
+    })
+  }
+
+  const handleRefundExecute = async () => {
+    if (!refundTarget || !refundReconfirmed) return
+    setRefundError('')
+    setSubmittingRefund(true)
+    try {
+      let res: any
+      if (refundTarget.mode === 'transaction' && refundTarget.transactionId) {
+        res = await adminApi.refundTransaction(refundTarget.transactionId, {
+          confirmed: true,
+          reason: refundReason.trim() || undefined,
+        })
+      } else {
+        const amt = parseFloat(refundTarget.amount)
+        if (!amt || amt <= 0) {
+          setRefundError('Enter a valid positive refund amount.')
+          setSubmittingRefund(false)
+          return
+        }
+        res = await adminApi.directRefund({
+          from_account_number: refundTarget.fromAccount.trim(),
+          to_account_number: refundTarget.toAccount.trim(),
+          currency: refundTarget.currency,
+          amount: amt,
+          confirmed: true,
+          reason: refundReason.trim() || undefined,
+        })
+      }
+      setStatusMessage(res?.message || 'Refund executed successfully.')
+      setRefundTarget(null)
+      loadData()
+    } catch (err: any) {
+      setRefundError(err?.message || 'Refund failed.')
+    } finally {
+      setSubmittingRefund(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F7F9F7] flex items-center justify-center text-sm text-gray-600">
@@ -229,7 +318,7 @@ export default function AdminDashboardPage() {
             </button>
           </div>
 
-          {tab === 'users' && (
+          {tab === 'users' ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -254,6 +343,15 @@ export default function AdminDashboardPage() {
                 Search
               </button>
             </form>
+          ) : (
+            <button
+              type="button"
+              onClick={openManualRefund}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#080C09] px-4 py-2 text-xs font-semibold text-white hover:bg-black"
+            >
+              <RotateCcw size={13} />
+              Issue Refund
+            </button>
           )}
         </div>
 
@@ -369,26 +467,51 @@ export default function AdminDashboardPage() {
               <thead className="border-b border-[#E2E6E2] bg-[#FAFBF9] text-[11px] uppercase text-gray-500">
                 <tr>
                   <th className="px-4 py-3">Ref</th>
-                  <th className="px-4 py-3">Account</th>
+                  <th className="px-4 py-3">From → To</th>
                   <th className="px-4 py-3">Type</th>
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Narration</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {transactions.map((t) => (
                   <tr key={t.id}>
                     <td className="px-4 py-3 font-mono">{t.payment_ref}</td>
-                    <td className="px-4 py-3 font-mono">{t.account_number}</td>
+                    <td className="px-4 py-3 text-[11px] text-gray-600">
+                      <div>{t.initiator_name || t.account_number}</div>
+                      <div className="text-gray-400">→ {t.recipient_name || t.account_number}</div>
+                    </td>
                     <td className="px-4 py-3 font-semibold">{t.type}</td>
                     <td className="px-4 py-3 font-bold">
                       {Number(t.amount).toLocaleString('en-US', {
                         minimumFractionDigits: 2,
-                      })}
+                      })}{' '}
+                      <span className="text-[10px] font-semibold text-gray-500">
+                        {t.currency || ''}
+                      </span>
                     </td>
                     <td className="px-4 py-3">{t.status}</td>
-                    <td className="px-4 py-3 text-gray-600">{t.narration}</td>
+                    <td className="px-4 py-3 text-gray-600 max-w-[220px] truncate">{t.narration}</td>
+                    <td className="px-4 py-3 text-right">
+                      {t.already_refunded ? (
+                        <span className="inline-block rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">
+                          Refunded
+                        </span>
+                      ) : t.is_refundable ? (
+                        <button
+                          type="button"
+                          onClick={() => openTransactionRefund(t)}
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                        >
+                          <RotateCcw size={11} />
+                          Refund
+                        </button>
+                      ) : (
+                        <span className="text-gray-400">—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -436,6 +559,227 @@ export default function AdminDashboardPage() {
                 {submittingTopUp ? 'Crediting...' : 'Credit Wallet'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {refundTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold">
+                {refundStep === 'REVIEW'
+                  ? 'Review Refund Details'
+                  : 'Reconfirm Refund Execution'}
+              </h3>
+              <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-bold text-gray-600">
+                Step {refundStep === 'REVIEW' ? '1' : '2'} of 2
+              </span>
+            </div>
+
+            {refundError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800">
+                {refundError}
+              </div>
+            )}
+
+            {refundStep === 'REVIEW' ? (
+              <div className="space-y-3 text-xs">
+                {refundTarget.mode === 'transaction' ? (
+                  <div className="rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] p-3.5 space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Original Ref</span>
+                      <span className="font-mono font-semibold">{refundTarget.paymentRef}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Debit (Refunding User)</span>
+                      <span className="font-semibold text-rose-700">
+                        {refundTarget.fromName} ({refundTarget.fromAccount})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Credit (Fundee Recipient)</span>
+                      <span className="font-semibold text-emerald-700">
+                        {refundTarget.toName} ({refundTarget.toAccount})
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-gray-200 pt-2">
+                      <span className="text-gray-500">Refund Amount</span>
+                      <span className="text-sm font-extrabold">
+                        {Number(refundTarget.amount).toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                        })}{' '}
+                        {refundTarget.currency}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">
+                        Debit Wallet Account Number (Refunding User)
+                      </label>
+                      <input
+                        type="text"
+                        value={refundTarget.fromAccount}
+                        onChange={(e) =>
+                          setRefundTarget({ ...refundTarget, fromAccount: e.target.value })
+                        }
+                        placeholder="10-digit account number to debit"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 font-mono text-xs focus:border-black focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-gray-700 mb-1">
+                        Credit Wallet Account Number (Fundee Recipient)
+                      </label>
+                      <input
+                        type="text"
+                        value={refundTarget.toAccount}
+                        onChange={(e) =>
+                          setRefundTarget({ ...refundTarget, toAccount: e.target.value })
+                        }
+                        placeholder="10-digit account number to credit"
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 font-mono text-xs focus:border-black focus:outline-none"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Currency</label>
+                        <select
+                          value={refundTarget.currency}
+                          onChange={(e) =>
+                            setRefundTarget({ ...refundTarget, currency: e.target.value })
+                          }
+                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-black focus:outline-none"
+                        >
+                          <option value="NGN">NGN</option>
+                          <option value="USD">USD</option>
+                          <option value="GBP">GBP</option>
+                          <option value="EUR">EUR</option>
+                          <option value="USDT">USDT</option>
+                          <option value="USDC">USDC</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-gray-700 mb-1">Amount</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={refundTarget.amount}
+                          onChange={(e) =>
+                            setRefundTarget({ ...refundTarget, amount: e.target.value })
+                          }
+                          placeholder="0.00"
+                          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs focus:border-black focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Refund Reason (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={refundReason}
+                    onChange={(e) => setRefundReason(e.target.value)}
+                    placeholder="e.g. Booking cancelled / customer dispute"
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs focus:border-black focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRefundTarget(null)}
+                    className="flex-1 rounded-full border border-gray-200 py-2.5 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRefundError('')
+                      if (
+                        !refundTarget.fromAccount.trim() ||
+                        !refundTarget.toAccount.trim() ||
+                        !parseFloat(refundTarget.amount)
+                      ) {
+                        setRefundError('Please enter both account numbers and a valid amount.')
+                        return
+                      }
+                      setRefundReconfirmed(false)
+                      setRefundStep('CONFIRM')
+                    }}
+                    className="flex-1 rounded-full bg-[#080C09] py-2.5 text-xs font-semibold text-white hover:bg-black"
+                  >
+                    Continue to Reconfirm
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900 space-y-2">
+                  <div className="flex items-center gap-2 font-bold">
+                    <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+                    <span>Please reconfirm before moving funds</span>
+                  </div>
+                  <p>
+                    <strong>Debit (Refunding User):</strong>{' '}
+                    {refundTarget.fromName || refundTarget.fromAccount} ({refundTarget.fromAccount})
+                  </p>
+                  <p>
+                    <strong>Credit (Fundee Recipient):</strong>{' '}
+                    {refundTarget.toName || refundTarget.toAccount} ({refundTarget.toAccount})
+                  </p>
+                  <p>
+                    <strong>Amount:</strong>{' '}
+                    {Number(refundTarget.amount).toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                    })}{' '}
+                    {refundTarget.currency}
+                  </p>
+                  <p className="text-[11px] text-amber-800 pt-1">
+                    If the refunding user does not have at least this amount available, the refund will be blocked automatically.
+                  </p>
+                </div>
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={refundReconfirmed}
+                    onChange={(e) => setRefundReconfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1CA045] focus:ring-[#1CA045]"
+                  />
+                  <span className="font-semibold text-gray-800">
+                    I reconfirm that I want to execute this refund now.
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRefundError('')
+                      setRefundStep('REVIEW')
+                    }}
+                    className="flex-1 rounded-full border border-gray-200 py-2.5 text-xs font-semibold"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!refundReconfirmed || submittingRefund}
+                    onClick={handleRefundExecute}
+                    className="flex-1 rounded-full bg-rose-600 py-2.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40"
+                  >
+                    {submittingRefund ? 'Processing...' : 'Confirm & Execute Refund'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
