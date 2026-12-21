@@ -68,7 +68,10 @@ export default function TransferModal({
 
   const selectedWalletInfo = WALLET_CONFIG.find((w) => w.code === selectedCurrency) || WALLET_CONFIG[0]
   const userAccount = wallets.find((w) => w.currency.toUpperCase() === selectedCurrency.toUpperCase())
-  const availableBalance = userAccount ? Number(userAccount.balance || 0) : 0
+  const availableBalance =
+    userAccount?.withdrawable_balance !== undefined
+      ? Number(userAccount.withdrawable_balance)
+      : Number(userAccount?.balance || 0)
 
   useEffect(() => {
     if (isOpen) {
