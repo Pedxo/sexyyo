@@ -4,27 +4,50 @@ import AppRoutes from './routes/AppRoutes'
 
 const HANGAUT_API_WARMUP_URL =
   import.meta.env.VITE_HANGAUT_API_URL || 'https://hangaut-locationapi.onrender.com'
+const PEDXO_API_WARMUP_URL =
+  import.meta.env.VITE_API_URL || 'https://pedxo-pay-702a.onrender.com'
 
 function App() {
   useEffect(() => {
-    const url = String(HANGAUT_API_WARMUP_URL).trim().replace(/\/+$/, '')
-    if (!url) return
+    const urls = Array.from(
+      new Set(
+        [HANGAUT_API_WARMUP_URL, PEDXO_API_WARMUP_URL]
+          .map((u) => String(u || '').trim().replace(/\/+$/, ''))
+          .filter(Boolean),
+      ),
+    )
+    if (urls.length === 0) return
+
     let lastPingAt = Date.now()
-    const ping = () => {
-      fetch(`${url}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
+    const pingServers = () => {
+      for (const url of urls) {
+        fetch(`${url}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
+      }
     }
-    ping()
+    pingServers()
+
     const handleVisibility = () => {
       if (
         document.visibilityState === 'visible' &&
         Date.now() - lastPingAt > 10 * 60 * 1000
       ) {
         lastPingAt = Date.now()
-        ping()
+        pingServers()
       }
     }
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        lastPingAt = Date.now()
+        pingServers()
+      }
+    }, 10 * 60 * 1000)
+
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.clearInterval(intervalId)
+    }
   }, [])
 
   return <RouterProvider router={AppRoutes} />
