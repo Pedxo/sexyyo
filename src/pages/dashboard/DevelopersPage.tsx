@@ -549,16 +549,18 @@ const result = await pollCheckoutStatus({
 
                   <div>
                     <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                      Webhook URL (HTTPS)
+                      Webhook URL (Optional — you can add this later)
                     </label>
                     <input
                       type="url"
-                      required
                       value={editWebhookUrl}
                       onChange={(e) => setEditWebhookUrl(e.target.value)}
                       placeholder="https://api.mystore.com/webhooks/pedxo"
                       className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                     />
+                    <p className="mt-1 text-[11px] text-[#6E736E]">
+                      Only needed if you want Pedxo to automatically notify your backend server when a payment completes. You can leave this blank for now and verify payments via redirect or API.
+                    </p>
                   </div>
 
                   <div>
@@ -573,6 +575,9 @@ const result = await pollCheckoutStatus({
                       placeholder="https://mystore.com, https://app.mystore.com"
                       className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                     />
+                    <p className="mt-1 text-[11px] text-[#6E736E]">
+                      Your website URL(s) where customers are sent back after paying (e.g., https://mystore.com).
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -769,6 +774,35 @@ const result = await pollCheckoutStatus({
 
             {activeTab === 'webhooks' && (
               <div className="space-y-3">
+                <div className="rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] p-4 space-y-1.5">
+                  <p className="text-xs font-semibold text-[#080C09]">
+                    What is a Webhook?
+                  </p>
+                  <p className="text-xs text-[#6E736E] leading-relaxed">
+                    A webhook is an optional URL on your backend server where Pedxo sends an automatic HTTPS POST notification whenever a customer finishes paying. If your site only redirects customers back to a thank-you page or checks payment status via the SDK, you don&apos;t need a webhook URL yet.
+                  </p>
+                </div>
+
+                {!selectedMerchant.webhook_url ? (
+                  <div className="rounded-xl border border-dashed border-[#E2E6E2] bg-white p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#080C09]">
+                        No Webhook URL configured
+                      </p>
+                      <p className="text-xs text-[#6E736E] mt-0.5">
+                        Add a webhook URL in API Keys &amp; Settings whenever you&apos;re ready to receive automatic server-to-server payment notifications.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('keys')}
+                      className="shrink-0 rounded-full bg-[#080C09] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E2420]"
+                    >
+                      Add Webhook URL
+                    </button>
+                  </div>
+                ) : (
+                  <>
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-[#6E736E]">
                     Webhook deliveries to `{selectedMerchant.webhook_url}`
@@ -826,6 +860,8 @@ const result = await pollCheckoutStatus({
                       </tbody>
                     </table>
                   </div>
+                )}
+                  </>
                 )}
               </div>
             )}
@@ -892,16 +928,18 @@ const result = await pollCheckoutStatus({
 
               <div>
                 <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                  Webhook URL (HTTPS)
+                  Webhook URL (Optional — you can add this later)
                 </label>
                 <input
                   type="url"
-                  required
                   placeholder="https://api.acmestore.com/webhooks/pedxo"
                   value={newWebhookUrl}
                   onChange={(e) => setNewWebhookUrl(e.target.value)}
                   className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 />
+                <p className="mt-1 text-[11px] text-[#6E736E]">
+                  Optional: a URL on your backend server that receives automatic notifications when a customer pays. Leave blank if you only want to redirect customers back to your site.
+                </p>
               </div>
 
               <div>
@@ -916,6 +954,9 @@ const result = await pollCheckoutStatus({
                   onChange={(e) => setNewOriginsText(e.target.value)}
                   className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-mono text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                 />
+                <p className="mt-1 text-[11px] text-[#6E736E]">
+                  Your website URL(s) where customers are sent back after paying (e.g., https://acmestore.com).
+                </p>
               </div>
 
               <div className="flex gap-3 pt-2">

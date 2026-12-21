@@ -462,7 +462,7 @@ class ApiService {
   async registerDeveloperMerchant(payload: {
     name: string;
     slug?: string;
-    webhook_url: string;
+    webhook_url?: string;
     return_origins: string[];
   }): Promise<{
     merchant: ApiDeveloperMerchant;
