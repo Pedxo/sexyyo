@@ -59,6 +59,7 @@ export default function DevelopersPage() {
   const [sessions, setSessions] = useState<ApiDeveloperCheckoutSession[]>([])
   const [webhooks, setWebhooks] = useState<ApiDeveloperWebhookLog[]>([])
   const [loadingDetails, setLoadingDetails] = useState(false)
+  const [refundingId, setRefundingId] = useState<string | null>(null)
 
   const selectedMerchant =
     merchants.find((m) => m.slug === selectedSlug) || merchants[0] || null
@@ -205,6 +206,22 @@ export default function DevelopersPage() {
       setError(err?.message || 'Failed to rotate keys.')
     } finally {
       setRotatingKeys(false)
+    }
+  }
+
+  const handleRefund = async (sessionId: string) => {
+    if (!selectedMerchant) return
+    setRefundingId(sessionId)
+    setError(null)
+    try {
+      await api.refundDeveloperMerchantSession(selectedMerchant.slug, sessionId)
+      await loadMerchantActivity(selectedMerchant.slug)
+      await loadMerchants(selectedMerchant.slug)
+      setStatusMessage(`Refunded checkout session ${sessionId.slice(0, 8)}...`)
+    } catch (err: any) {
+      setError(err?.message || 'Refund failed.')
+    } finally {
+      setRefundingId(null)
     }
   }
 
@@ -698,7 +715,8 @@ const result = await pollCheckoutStatus({
                           <th className="py-2.5 px-3">Description</th>
                           <th className="py-2.5 px-3">USD Amount</th>
                           <th className="py-2.5 px-3">Paid With</th>
-                          <th className="py-2.5 pl-3 text-right">Status</th>
+                          <th className="py-2.5 px-3">Status</th>
+                          <th className="py-2.5 pl-3 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#F0F2F0]">
@@ -718,7 +736,7 @@ const result = await pollCheckoutStatus({
                                 ? `${(s.paid_amount_minor / 100).toFixed(2)} ${s.paid_currency}`
                                 : '—'}
                             </td>
-                            <td className="py-3 pl-3 text-right">
+                            <td className="py-3 px-3">
                               <span
                                 className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                                   s.status === 'paid'
@@ -730,6 +748,20 @@ const result = await pollCheckoutStatus({
                               >
                                 {s.status}
                               </span>
+                            </td>
+                            <td className="py-3 pl-3 text-right">
+                              {s.status === 'paid' ? (
+                                <button
+                                  type="button"
+                                  disabled={refundingId === s.id}
+                                  onClick={() => handleRefund(s.id)}
+                                  className="rounded-full border border-rose-200 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                                >
+                                  {refundingId === s.id ? 'Refunding...' : 'Refund'}
+                                </button>
+                              ) : (
+                                <span className="text-[11px] text-[#8A8F8A]">—</span>
+                              )}
                             </td>
                           </tr>
                         ))}

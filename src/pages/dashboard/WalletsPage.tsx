@@ -10,7 +10,6 @@ import {
 import { QRCodeSVG } from 'qrcode.react'
 import DepositModal from '../../components/dashboard/modals/DepositModal'
 import TransferModal from '../../components/dashboard/modals/TransferModal'
-import ConvertModal from '../../components/dashboard/modals/ConvertModal'
 import WithdrawModal from '../../components/dashboard/modals/WithdrawModal'
 import { api, type ApiAccount } from '../../services/api'
 import { useDashboardStore } from '../../store/dashboard.store'
@@ -85,12 +84,9 @@ const WALLETS_DATA: WalletCardData[] = [
     symbol: '₮',
     flag: '🪙',
     isCrypto: true,
-    accountNumber: '0x8890F58360f9958B1bA63205690001a91353c5bf',
-    bankName: 'BEP20 / TRC20',
-    details: [
-      ['BEP20', '0x8890F58360f9958B1bA63205690001a91353c5bf'],
-      ['TRC20', 'TVh9hnUCs4XLg6aJ5R2k9A6mqT1JYAEmco'],
-    ],
+    accountNumber: 'Not available yet',
+    bankName: 'Stablecoin',
+    details: [],
   },
   {
     currency: 'USDC',
@@ -116,7 +112,6 @@ export default function WalletsPage() {
   const [showTransferModal, setShowTransferModal] = useState(false)
   const [transferCurrency, setTransferCurrency] = useState<string>('NGN')
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
-  const [convertCurrency, setConvertCurrency] = useState<string | null>(null)
   const [qrWallet, setQrWallet] = useState<{
     currency: string
     symbol: string
@@ -348,7 +343,7 @@ export default function WalletsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className={`mt-5 grid gap-2 ${w.isCrypto ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+              <div className="mt-5 grid grid-cols-3 gap-2">
                 <button
                   disabled={isRestricted}
                   onClick={() => openDeposit(w.currency)}
@@ -363,15 +358,6 @@ export default function WalletsPage() {
                 >
                   Send
                 </button>
-                {!w.isCrypto && (
-                  <button
-                    disabled={isRestricted}
-                    onClick={() => setConvertCurrency(w.currency)}
-                    className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] disabled:opacity-40 disabled:cursor-not-allowed transition"
-                  >
-                    Convert
-                  </button>
-                )}
                 <button
                   disabled={isRestricted}
                   onClick={() => openWithdraw(w.currency)}
@@ -405,14 +391,6 @@ export default function WalletsPage() {
         isOpen={showWithdrawModal}
         onClose={() => {
           setShowWithdrawModal(false)
-          loadBalances()
-        }}
-      />
-      <ConvertModal
-        isOpen={Boolean(convertCurrency)}
-        initialFromCurrency={convertCurrency || undefined}
-        onClose={() => {
-          setConvertCurrency(null)
           loadBalances()
         }}
       />

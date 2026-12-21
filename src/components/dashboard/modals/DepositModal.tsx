@@ -15,8 +15,6 @@ import {
 import { QRCodeSVG } from 'qrcode.react'
 import { useDashboardStore } from '../../../store/dashboard.store'
 import { api } from '../../../services/api'
-import usdtBep20Qr from '../../../assets/images/usdt-bep20-qr.png'
-import usdtTrc20Qr from '../../../assets/images/usdt-trc20-qr.png'
 
 interface DepositModalProps {
   isOpen: boolean
@@ -49,7 +47,6 @@ interface NetworkOption {
   address: string
   confirmations: string
   minDeposit: string
-  qrImage?: string
 }
 
 const CRYPTO_NETWORKS: Record<string, NetworkOption[]> = {
@@ -71,26 +68,8 @@ const CRYPTO_NETWORKS: Record<string, NetworkOption[]> = {
       minDeposit: 'None',
     },
   ],
-  USDT: [
-    {
-      id: 'bep20',
-      name: 'BEP20',
-      subtitle: 'BNB Smart Chain',
-      address: '0x8890F58360f9958B1bA63205690001a91353c5bf',
-      confirmations: 'Network default',
-      minDeposit: 'None',
-      qrImage: usdtBep20Qr,
-    },
-    {
-      id: 'trc20',
-      name: 'TRC20',
-      subtitle: 'TRON Network',
-      address: 'TVh9hnUCs4XLg6aJ5R2k9A6mqT1JYAEmco',
-      confirmations: 'Network default',
-      minDeposit: 'None',
-      qrImage: usdtTrc20Qr,
-    },
-  ],
+  // USDT deposit addresses have not been provisioned yet.
+  USDT: [],
 }
 
 interface FiatAccountDetails {
@@ -411,20 +390,12 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
                     className="group relative rounded-xl bg-white p-3 shadow-md transition hover:scale-105 active:scale-95"
                     title="Tap to enlarge"
                   >
-                    {currentNetwork.qrImage ? (
-                      <img
-                        src={currentNetwork.qrImage}
-                        alt={`${selectedCurrency.code} ${currentNetwork.name} QR code`}
-                        className="h-[150px] w-[150px] object-contain"
-                      />
-                    ) : (
-                      <QRCodeSVG
-                        value={currentNetwork.address}
-                        size={150}
-                        level="H"
-                        includeMargin={false}
-                      />
-                    )}
+                    <QRCodeSVG
+                      value={currentNetwork.address}
+                      size={150}
+                      level="H"
+                      includeMargin={false}
+                    />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition rounded-xl text-white">
                       <Maximize2 size={24} />
                     </div>
@@ -724,20 +695,12 @@ export default function DepositModal({ isOpen, onClose }: DepositModalProps) {
             <p className="text-xs text-gray-500 mb-4">{currentNetwork.name}</p>
 
             <div className="mx-auto flex w-fit items-center justify-center rounded-2xl bg-white p-6 shadow-xl border border-gray-100">
-              {currentNetwork.qrImage ? (
-                <img
-                  src={currentNetwork.qrImage}
-                  alt={`${selectedCurrency.code} ${currentNetwork.name} QR code`}
-                  className="h-[230px] w-[230px] object-contain"
-                />
-              ) : (
-                <QRCodeSVG
-                  value={currentNetwork.address}
-                  size={230}
-                  level="H"
-                  includeMargin={false}
-                />
-              )}
+              <QRCodeSVG
+                value={currentNetwork.address}
+                size={230}
+                level="H"
+                includeMargin={false}
+              />
             </div>
 
             <p className="mt-4 font-mono text-xs font-bold text-gray-800 break-all px-4">

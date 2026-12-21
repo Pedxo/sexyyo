@@ -1,7 +1,6 @@
 import {
     ArrowDownLeft,
     ArrowLeft,
-    ArrowLeftRight,
     ArrowRight,
     ArrowUpRight,
     Banknote,
@@ -47,7 +46,6 @@ import {
     | 'chevron-down'
     | 'deposit'
     | 'transfer'
-    | 'convert'
     | 'bills'
     | 'withdraw'
     | 'eye'
@@ -114,7 +112,6 @@ import {
   
     deposit: Plus,
     transfer: ArrowUpRight,
-    convert: ArrowLeftRight,
     bills: Banknote,
     withdraw: Wallet,
   

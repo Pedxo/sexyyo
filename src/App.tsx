@@ -9,22 +9,7 @@ function App() {
   useEffect(() => {
     const url = String(HANGAUT_API_WARMUP_URL).trim().replace(/\/+$/, '')
     if (!url) return
-    let lastPingAt = Date.now()
-    const ping = () => {
-      fetch(`${url}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
-    }
-    ping()
-    const handleVisibility = () => {
-      if (
-        document.visibilityState === 'visible' &&
-        Date.now() - lastPingAt > 10 * 60 * 1000
-      ) {
-        lastPingAt = Date.now()
-        ping()
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+    fetch(`${url}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {})
   }, [])
 
   return <RouterProvider router={AppRoutes} />

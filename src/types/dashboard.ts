@@ -42,7 +42,6 @@ export interface QuickAction {
   id:
     | 'deposit'
     | 'transfer'
-    | 'convert'
     | 'bills'
     | 'withdraw'
 
@@ -51,7 +50,6 @@ export interface QuickAction {
   icon:
     | 'deposit'
     | 'transfer'
-    | 'convert'
     | 'bills'
     | 'withdraw'
 }

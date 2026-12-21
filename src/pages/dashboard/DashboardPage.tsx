@@ -5,7 +5,6 @@ import {
   import BalanceCard from '../../components/dashboard/BalanceCard'
   import DashboardLoader from '../../components/dashboard/DashboardLoader'
   import QuickActions from '../../components/dashboard/QuickActions'
-  import FxConverterCard from '../../components/dashboard/FxConverterCard'
   import RecentActivity from '../../components/dashboard/RecentActivity'
   
   import {
@@ -78,8 +77,6 @@ import {
             <BalanceCard />
   
             <QuickActions />
-
-            <FxConverterCard />
           </div>
   
           {/* =================================================

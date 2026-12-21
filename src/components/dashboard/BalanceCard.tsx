@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { WalletBalance } from '../../types/dashboard'
 
 import {
-  currencies as currencyDefs,
   dashboardCurrencies,
   formatCurrency,
 } from '../../constants/currencies'
-import { api } from '../../services/api'
 
 import {
   useDashboardStore,
@@ -56,24 +53,6 @@ function BalanceCard() {
   const setSelectedCurrency = useDashboardStore((state) => state.setSelectedCurrency,)
   const setEmptyWalletCurrency = useDashboardStore( (state) => state.setEmptyWalletCurrency,)
   const toggleBalanceVisibility = useDashboardStore((state) => state.toggleBalanceVisibility,)
-  const [liveUsdRates, setLiveUsdRates] = useState<Record<string, number>>({
-    USD: 1,
-    NGN: 1486.2,
-    GBP: 0.7874,
-    EUR: 0.9255,
-    USDT: 1,
-    USDC: 1,
-  })
-
-  useEffect(() => {
-    api.getFxRates()
-      .then((res) => {
-        if (res?.usd_rates) {
-          setLiveUsdRates({ ...res.usd_rates, USDT: 1, USDC: 1 })
-        }
-      })
-      .catch(() => {})
-  }, [])
 
 
   /*
@@ -127,12 +106,16 @@ function BalanceCard() {
   =========================================================
   */
   const totalUsdApprox = balances.reduce((sum, w) => {
-    const rate = liveUsdRates[w.currency] || 1
-    return sum + Number(w.balance || 0) / rate
+    const rate =
+      w.currency === 'NGN'
+        ? 1 / 1486.2
+        : w.currency === 'GBP'
+        ? 1 / 0.7874
+        : w.currency === 'EUR'
+        ? 1 / 0.9255
+        : 1
+    return sum + Number(w.balance || 0) * rate
   }, 0)
-  const targetRate = liveUsdRates[selectedCurrency] || 1
-  const totalInSelected = totalUsdApprox * targetRate
-  const selectedSymbol = currencyDefs[selectedCurrency]?.symbol || '$'
 
   const maskedBalance =
     '••••••••'
@@ -317,7 +300,7 @@ function BalanceCard() {
               sm:block
             "
           >
-            ≈ {selectedSymbol}{Math.round(totalInSelected).toLocaleString('en-US')} TOTAL
+            ≈ ${Math.round(totalUsdApprox).toLocaleString('en-US')} TOTAL
           </div>
 
         </div>
