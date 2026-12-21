@@ -19,6 +19,7 @@ import DashboardPage from '../pages/dashboard/DashboardPage'
 import TransactionsPage from '../pages/dashboard/TransactionsPage'
 import WalletsPage from '../pages/dashboard/WalletsPage'
 import PayoutsPage from '../pages/dashboard/PayoutsPage'
+import DevelopersPage from '../pages/dashboard/DevelopersPage'
 import SettingsPage from '../pages/dashboard/SettingsPage'
 
 import ProtectedRoute from '../components/auth/ProtectedRoute'
@@ -146,6 +147,10 @@ const router =
             {
               path: 'payouts',
               Component: PayoutsPage,
+            },
+            {
+              path: 'developers',
+              Component: DevelopersPage,
             },
             {
               path: 'settings',

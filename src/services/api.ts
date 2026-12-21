@@ -454,6 +454,128 @@ class ApiService {
       body: JSON.stringify(payload),
     });
   }
+
+  async getDeveloperMerchants(): Promise<ApiDeveloperMerchant[]> {
+    return this.request<ApiDeveloperMerchant[]>("/sexyyo/developers/merchants");
+  }
+
+  async registerDeveloperMerchant(payload: {
+    name: string;
+    slug?: string;
+    webhook_url: string;
+    return_origins: string[];
+  }): Promise<{
+    merchant: ApiDeveloperMerchant;
+    credentials: ApiMerchantCredentials;
+  }> {
+    return this.request("/sexyyo/developers/merchants", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateDeveloperMerchant(
+    slug: string,
+    payload: {
+      name?: string;
+      webhook_url?: string;
+      return_origins?: string[];
+    }
+  ): Promise<ApiDeveloperMerchant> {
+    return this.request<ApiDeveloperMerchant>(
+      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async rotateDeveloperMerchantKeys(
+    slug: string,
+    payload: { rotate_api_key?: boolean; rotate_webhook_secret?: boolean } = {
+      rotate_api_key: true,
+      rotate_webhook_secret: true,
+    }
+  ): Promise<{ slug: string; api_key?: string; webhook_secret?: string }> {
+    return this.request(
+      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/rotate-keys`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async getDeveloperMerchantSessions(
+    slug: string
+  ): Promise<ApiDeveloperCheckoutSession[]> {
+    return this.request<ApiDeveloperCheckoutSession[]>(
+      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/sessions`
+    );
+  }
+
+  async refundDeveloperMerchantSession(
+    slug: string,
+    sessionId: string
+  ): Promise<ApiDeveloperCheckoutSession> {
+    return this.request<ApiDeveloperCheckoutSession>(
+      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/sessions/${encodeURIComponent(sessionId)}/refund`,
+      { method: "POST" }
+    );
+  }
+
+  async getDeveloperMerchantWebhooks(
+    slug: string
+  ): Promise<ApiDeveloperWebhookLog[]> {
+    return this.request<ApiDeveloperWebhookLog[]>(
+      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/webhooks`
+    );
+  }
+}
+
+export interface ApiDeveloperMerchant {
+  slug: string;
+  name: string;
+  webhook_url: string;
+  return_origins: string[];
+  api_key_prefix: string;
+  webhook_secret_preview: string;
+  stats: {
+    total_sessions: number;
+    paid_sessions: number;
+    total_paid_usd_minor: number;
+  };
+}
+
+export interface ApiMerchantCredentials {
+  api_key: string;
+  webhook_secret: string;
+}
+
+export interface ApiDeveloperCheckoutSession {
+  id: string;
+  merchant_slug: string;
+  merchant_order_id: string;
+  usd_amount_minor: number;
+  description: string;
+  status: string;
+  expires_at: string;
+  paid_currency?: string | null;
+  paid_amount_minor?: number | null;
+  payment_reference?: string | null;
+  paid_at?: string | null;
+  split_recipient_email?: string | null;
+  platform_fee_bps?: number | null;
+}
+
+export interface ApiDeveloperWebhookLog {
+  id: string;
+  type: string;
+  session_id: string;
+  attempts: number;
+  delivered: boolean;
+  next_attempt_at: string | null;
 }
 
 export const api = new ApiService();
