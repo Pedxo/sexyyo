@@ -50,6 +50,11 @@ const navigation: {
     icon: 'payouts',
   },
   {
+    label: 'Developers',
+    path: '/dashboard/developers',
+    icon: 'developers',
+  },
+  {
     label: 'Settings',
     path: '/dashboard/settings',
     icon: 'settings',

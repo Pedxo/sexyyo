@@ -6,6 +6,7 @@ import {
     Banknote,
     Bell,
     ChevronDown,
+    Code2,
     Eye,
     EyeOff,
     Grid2X2,
@@ -37,6 +38,7 @@ import {
     | 'wallet'
     | 'transactions'
     | 'payouts'
+    | 'developers'
     | 'settings'
     | 'bell'
     | 'search'
@@ -100,6 +102,7 @@ import {
     wallet: WalletCards,
     transactions: Receipt,
     payouts: Landmark,
+    developers: Code2,
     settings: Settings,
   
     bell: Bell,

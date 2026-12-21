@@ -234,6 +234,21 @@ export default function WalletsPage() {
                       maximumFractionDigits: 2,
                     })}
                   </p>
+                  {Number(remoteAccount?.locked_balance || 0) > 0 && (
+                    <p className="mt-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
+                      Pending payout release: {w.symbol}
+                      {Number(remoteAccount?.locked_balance || 0).toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      {remoteAccount?.next_release_at
+                        ? ` · Unlocks ${new Date(remoteAccount.next_release_at).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}`
+                        : ''}
+                    </p>
+                  )}
                 </div>
 
                 {/* Account Details Box */}
