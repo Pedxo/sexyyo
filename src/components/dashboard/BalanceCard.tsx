@@ -191,7 +191,7 @@ function BalanceCard() {
             BALANCE HEADER
             ================================================= */}
 
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
 
           <div>
 
@@ -303,21 +303,20 @@ function BalanceCard() {
 
           <div
             className="
-              hidden
               rounded-full
               border
               border-[#E2E6E2]
               px-3
               py-1.5
               md:text-[10px]
-              text-[8px]
+              text-[9px]
               font-medium
               tracking-[0.15em]
               text-[#6E736E]
-              sm:block
+              shrink-0
             "
           >
-            ≈ {selectedSymbol}{Math.round(totalInSelected).toLocaleString('en-US')} TOTAL
+            ≈ {isBalanceVisible ? `${selectedSymbol}${Math.round(totalInSelected).toLocaleString('en-US')}` : maskedBalance} TOTAL
           </div>
 
         </div>
