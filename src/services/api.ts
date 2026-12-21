@@ -23,6 +23,11 @@ export interface ApiUser {
   email: string;
   first_name?: string;
   last_name?: string;
+  phone_number?: string | null;
+  date_of_birth?: string | null;
+  residential_address?: string | null;
+  country_of_residence?: string | null;
+  kyc_completed?: boolean;
   has_pin: boolean;
   email_verified?: boolean;
   is_restricted?: boolean;
@@ -515,16 +520,6 @@ class ApiService {
     );
   }
 
-  async refundDeveloperMerchantSession(
-    slug: string,
-    sessionId: string
-  ): Promise<ApiDeveloperCheckoutSession> {
-    return this.request<ApiDeveloperCheckoutSession>(
-      `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/sessions/${encodeURIComponent(sessionId)}/refund`,
-      { method: "POST" }
-    );
-  }
-
   async getDeveloperMerchantWebhooks(
     slug: string
   ): Promise<ApiDeveloperWebhookLog[]> {
@@ -532,6 +527,79 @@ class ApiService {
       `/sexyyo/developers/merchants/${encodeURIComponent(slug)}/webhooks`
     );
   }
+
+  async updateProfile(payload: {
+    first_name?: string;
+    last_name?: string;
+    phone_number?: string;
+    date_of_birth?: string;
+    residential_address?: string;
+    country_of_residence?: string;
+  }): Promise<{ message: string; user: ApiUser }> {
+    return this.request<{ message: string; user: ApiUser }>(
+      "/sexyyo/auth/profile",
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async getFxRates(): Promise<FxRatesResponse> {
+    return this.request<FxRatesResponse>("/sexyyo/transaction/fx/rates");
+  }
+
+  async createFxQuote(payload: {
+    from_currency: "USD" | "NGN" | "GBP" | "EUR";
+    to_currency: "USD" | "NGN" | "GBP" | "EUR";
+    amount: number;
+  }): Promise<FxQuoteResponse> {
+    return this.request<FxQuoteResponse>("/sexyyo/transaction/fx/quote", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async executeFxConversion(payload: {
+    quote_id: string;
+    pin: string;
+  }): Promise<FxConversionResponse> {
+    return this.request<FxConversionResponse>("/sexyyo/transaction/fx/convert", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+}
+
+export interface FxRatesResponse {
+  usd_rates: Record<"USD" | "NGN" | "GBP" | "EUR", number>;
+  conversion_rates: Record<string, Record<string, number>>;
+  updated_at: string;
+  quote_ttl_seconds: number;
+}
+
+export interface FxQuoteResponse {
+  quote_id: string;
+  from_currency: string;
+  to_currency: string;
+  from_amount: number;
+  to_amount: number;
+  rate: number;
+  expires_at: string;
+  valid_for_seconds: number;
+}
+
+export interface FxConversionResponse {
+  success: boolean;
+  message: string;
+  reference: string;
+  from_currency: string;
+  to_currency: string;
+  from_amount: number;
+  to_amount: number;
+  rate: number;
+  new_from_balance: number;
+  new_to_balance: number;
 }
 
 export interface ApiDeveloperMerchant {

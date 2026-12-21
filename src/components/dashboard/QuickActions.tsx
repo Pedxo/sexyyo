@@ -8,6 +8,7 @@ import QuickActionCard from './QuickActionCard'
 
 import DepositModal from './modals/DepositModal'
 import TransferModal from './modals/TransferModal'
+import ConvertModal from './modals/ConvertModal'
 import PayBillsModal from './modals/PayBillsModal'
 import WithdrawModal from './modals/WithdrawModal'
 
@@ -23,6 +24,12 @@ const actions: QuickAction[] = [
     title: 'Transfer',
     description: 'Send money out',
     icon: 'transfer',
+  },
+  {
+    id: 'convert',
+    title: 'Convert',
+    description: 'Swap currencies',
+    icon: 'convert',
   },
 //   {
 //     id: 'bills',
@@ -41,6 +48,7 @@ const actions: QuickAction[] = [
 type ModalType =
   | 'deposit'
   | 'transfer'
+  | 'convert'
   | 'bills'
   | 'withdraw'
   | null
@@ -64,6 +72,10 @@ function QuickActions() {
 
       case 'transfer':
         setActiveModal('transfer')
+        break
+
+      case 'convert':
+        setActiveModal('convert')
         break
 
       case 'bills':
@@ -144,6 +156,11 @@ function QuickActions() {
 
       <TransferModal
         isOpen={activeModal === 'transfer'}
+        onClose={closeModal}
+      />
+
+      <ConvertModal
+        isOpen={activeModal === 'convert'}
         onClose={closeModal}
       />
 

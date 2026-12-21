@@ -47,8 +47,10 @@ export default function TransactionsPage() {
           const desc = String(item.description || item.narration || '').toLowerCase()
           const rawCategory = String(item.category || '').toUpperCase()
           let resolvedType: TransactionItem['type']
-          if (rawCategory === 'CHECKOUT' || rawCategory === 'DEPOSIT' || rawCategory === 'TRANSFER' || rawCategory === 'PAYOUT') {
+          if (rawCategory === 'CHECKOUT' || rawCategory === 'DEPOSIT' || rawCategory === 'TRANSFER' || rawCategory === 'PAYOUT' || rawCategory === 'CONVERSION') {
             resolvedType = rawCategory as TransactionItem['type']
+          } else if (ref.startsWith('FX-') || desc.includes('fx conversion')) {
+            resolvedType = 'CONVERSION'
           } else if (item.checkout || ref.startsWith('CHK-') || desc.includes('checkout')) {
             resolvedType = 'CHECKOUT'
           } else if (ref.startsWith('TRF-')) {
@@ -240,6 +242,7 @@ export default function TransactionsPage() {
               { id: 'CHECKOUT', label: 'Checkouts' },
               { id: 'DEPOSIT', label: 'Inflows' },
               { id: 'TRANSFER', label: 'Transfers' },
+              { id: 'CONVERSION', label: 'Conversions' },
               { id: 'PAYOUT', label: 'Payouts' },
             ].map((tab) => (
               <button
@@ -435,6 +438,32 @@ export default function TransactionsPage() {
             </button>
 
             <div className="text-center">
+              {(() => {
+                const st = (selectedTransaction.status || 'SUCCESSFUL').toUpperCase()
+                const statusWord =
+                  st === 'FAILED' ? 'Failed' : st === 'PENDING' ? 'Pending' : 'Successful'
+                const typeLabel =
+                  selectedTransaction.type === 'CHECKOUT'
+                    ? 'Checkout'
+                    : selectedTransaction.type === 'TRANSFER'
+                    ? 'Transfer'
+                    : selectedTransaction.type === 'CONVERSION'
+                    ? 'Conversion'
+                    : selectedTransaction.type === 'DEPOSIT'
+                    ? 'Deposit'
+                    : 'Payout'
+                const colorClass =
+                  st === 'FAILED'
+                    ? 'text-rose-600'
+                    : st === 'PENDING'
+                    ? 'text-amber-600'
+                    : 'text-[#1CA045]'
+                return (
+                  <p className={`text-base font-bold ${colorClass} mb-3`}>
+                    {typeLabel} {statusWord}
+                  </p>
+                )
+              })()}
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F7ED] text-[#1CA045] mb-3">
                 <CheckCircle2 size={32} />
               </div>
