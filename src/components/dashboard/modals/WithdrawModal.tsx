@@ -104,7 +104,11 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
   if (!isOpen) return null
 
   const activeAccount = wallets.find((w) => w.currency.toUpperCase() === currency.toUpperCase())
-  const availableBalance = activeAccount ? Number(activeAccount.balance || 0) : 0
+  const totalBalance = activeAccount ? Number(activeAccount.balance || 0) : 0
+  const availableBalance =
+    activeAccount?.withdrawable_balance !== undefined
+      ? Number(activeAccount.withdrawable_balance)
+      : totalBalance
 
   const handlePercentageClick = (pct: number) => {
     setAmount((availableBalance * pct).toFixed(2))

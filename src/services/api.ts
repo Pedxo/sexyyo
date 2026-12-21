@@ -37,6 +37,9 @@ export interface ApiAccount {
   currency: string;
   symbol: string;
   balance: number;
+  locked_balance?: number;
+  withdrawable_balance?: number;
+  next_release_at?: string | null;
   is_restricted?: boolean;
   restriction_reason?: string | null;
   formatted_balance?: string;
