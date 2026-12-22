@@ -69,7 +69,7 @@ function BalanceCard() {
     api.getFxRates()
       .then((res) => {
         if (res?.usd_rates) {
-          setLiveUsdRates({ ...res.usd_rates, USDT: 1, USDC: 1 })
+          setLiveUsdRates((prev) => ({ ...prev, ...res.usd_rates }))
         }
       })
       .catch(() => {})
