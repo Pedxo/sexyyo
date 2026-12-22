@@ -41,12 +41,6 @@ function formatFxInputAmount(val: number, cur: FxCode): string {
   return Number(val.toFixed(2)).toString()
 }
 
-function formatFxInputAmount(val: number, cur: FxCode): string {
-  if (!Number.isFinite(val) || val <= 0) return cur === 'NGN' ? '10000' : '100'
-  if (cur === 'NGN') return String(Math.round(val))
-  return Number(val.toFixed(2)).toString()
-}
-
 export default function FxConverterCard() {
   const selectedCurrency = useDashboardStore((state) => state.selectedCurrency)
   const balances = useDashboardStore((state) => state.balances)
