@@ -26,12 +26,21 @@ const FX_WALLETS = [
   { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', flag: '🇳🇬' },
   { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧' },
   { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺' },
+  { code: 'USDT', name: 'Tether (USDT)', symbol: '₮', flag: '🪙' },
+  { code: 'USDC', name: 'USD Coin (USDC)', symbol: '◎', flag: '🪙' },
 ] as const
 
 type FxCode = (typeof FX_WALLETS)[number]['code']
 
 function isFxCode(val?: string): val is FxCode {
-  return val === 'USD' || val === 'NGN' || val === 'GBP' || val === 'EUR'
+  return (
+    val === 'USD' ||
+    val === 'NGN' ||
+    val === 'GBP' ||
+    val === 'EUR' ||
+    val === 'USDT' ||
+    val === 'USDC'
+  )
 }
 
 export default function ConvertModal({
@@ -410,7 +419,7 @@ export default function ConvertModal({
             <div>
               <h3 className="text-lg font-bold text-[#080C09]">Convert Currency</h3>
               <p className="mt-1 text-xs text-[#6E736E]">
-                Swap between USD, NGN, GBP, and EUR instantly at live international rates.
+                Swap between USD, NGN, GBP, EUR, USDT, and USDC instantly at live international rates.
               </p>
             </div>
 

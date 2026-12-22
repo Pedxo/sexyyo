@@ -348,7 +348,7 @@ export default function WalletsPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className={`mt-5 grid gap-2 ${w.isCrypto ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`}>
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button
                   disabled={isRestricted}
                   onClick={() => openDeposit(w.currency)}
@@ -363,15 +363,13 @@ export default function WalletsPage() {
                 >
                   Send
                 </button>
-                {!w.isCrypto && (
-                  <button
-                    disabled={isRestricted}
-                    onClick={() => setConvertCurrency(w.currency)}
-                    className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] disabled:opacity-40 disabled:cursor-not-allowed transition"
-                  >
-                    Convert
-                  </button>
-                )}
+                <button
+                  disabled={isRestricted}
+                  onClick={() => setConvertCurrency(w.currency)}
+                  className="rounded-full border border-[#E2E6E2] bg-white py-2 text-center text-xs font-semibold text-[#080C09] hover:bg-[#FAFBF9] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                >
+                  Convert
+                </button>
                 <button
                   disabled={isRestricted}
                   onClick={() => openWithdraw(w.currency)}

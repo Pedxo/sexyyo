@@ -550,8 +550,8 @@ class ApiService {
   }
 
   async createFxQuote(payload: {
-    from_currency: "USD" | "NGN" | "GBP" | "EUR";
-    to_currency: "USD" | "NGN" | "GBP" | "EUR";
+    from_currency: FxCurrency;
+    to_currency: FxCurrency;
     amount: number;
   }): Promise<FxQuoteResponse> {
     return this.request<FxQuoteResponse>("/sexyyo/transaction/fx/quote", {
@@ -571,8 +571,10 @@ class ApiService {
   }
 }
 
+export type FxCurrency = "USD" | "NGN" | "GBP" | "EUR" | "USDT" | "USDC";
+
 export interface FxRatesResponse {
-  usd_rates: Record<"USD" | "NGN" | "GBP" | "EUR", number>;
+  usd_rates: Record<FxCurrency, number>;
   conversion_rates: Record<string, Record<string, number>>;
   updated_at: string;
   quote_ttl_seconds: number;

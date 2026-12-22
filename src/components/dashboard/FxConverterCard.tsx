@@ -9,6 +9,8 @@ const FX_OPTIONS = [
   { code: 'NGN', label: 'NGN', symbol: '₦' },
   { code: 'GBP', label: 'GBP', symbol: '£' },
   { code: 'EUR', label: 'EUR', symbol: '€' },
+  { code: 'USDT', label: 'USDT', symbol: '₮' },
+  { code: 'USDC', label: 'USDC', symbol: '◎' },
 ] as const
 
 type FxCode = (typeof FX_OPTIONS)[number]['code']
@@ -18,10 +20,19 @@ const FALLBACK_USD_RATES: Record<FxCode, number> = {
   NGN: 1500,
   GBP: 0.79,
   EUR: 0.92,
+  USDT: 1,
+  USDC: 1,
 }
 
 function isFxCode(val: string): val is FxCode {
-  return val === 'USD' || val === 'NGN' || val === 'GBP' || val === 'EUR'
+  return (
+    val === 'USD' ||
+    val === 'NGN' ||
+    val === 'GBP' ||
+    val === 'EUR' ||
+    val === 'USDT' ||
+    val === 'USDC'
+  )
 }
 
 function formatFxInputAmount(val: number, cur: FxCode): string {
@@ -119,7 +130,7 @@ export default function FxConverterCard() {
               Currency Converter
             </h2>
             <p className="mt-0.5 text-[12px] text-[#6E736E]">
-              Convert between USD, NGN, GBP &amp; EUR with a 5-minute locked rate.
+              Convert between USD, NGN, GBP, EUR, USDT &amp; USDC with a 5-minute locked rate.
             </p>
           </div>
           <button
