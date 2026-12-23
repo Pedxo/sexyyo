@@ -20,10 +20,12 @@ function App() {
         fetch(`${HANGAUT_API_BASE_URL}/property/grouped-by-location`, {
           cache: 'no-store',
         }).catch(() => {})
+        fetch(`${HANGAUT_API_BASE_URL}/parties/grouped-by-location`, {
+          cache: 'no-store',
+        }).catch(() => {})
       }
       if (PEDXO_API_BASE_URL) {
-        fetch(`${PEDXO_API_BASE_URL}/`, {
-          mode: 'no-cors',
+        fetch(`${PEDXO_API_BASE_URL}/sexyyo/transaction/warmup`, {
           cache: 'no-store',
         }).catch(() => {})
       }

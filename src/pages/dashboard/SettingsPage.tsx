@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Lock,
   Fingerprint,
@@ -6,10 +6,81 @@ import {
   CheckCircle2,
   AlertCircle,
   Smartphone,
+  Mail,
+  Phone,
+  Copy,
+  Check,
+  ChevronDown,
+  Search,
 } from 'lucide-react'
-import { api, type ApiUser } from '../../services/api'
+import { getCountryDataList, getEmojiFlag, type TCountryCode } from 'countries-list'
+import { api, type ApiUser, type CountryOption } from '../../services/api'
 import { useDashboardStore } from '../../store/dashboard.store'
 import { validateStrongPin } from '../../utils/credentialValidation'
+
+const PHONE_LENGTH_HINTS: Record<string, { min: number; max: number }> = {
+  NG: { min: 10, max: 10 },
+  US: { min: 10, max: 10 },
+  CA: { min: 10, max: 10 },
+  GB: { min: 10, max: 10 },
+  GH: { min: 9, max: 9 },
+  KE: { min: 9, max: 9 },
+  ZA: { min: 9, max: 9 },
+  IN: { min: 10, max: 10 },
+  FR: { min: 9, max: 9 },
+  DE: { min: 7, max: 11 },
+  AU: { min: 9, max: 9 },
+  AE: { min: 9, max: 9 },
+}
+
+const FALLBACK_COUNTRY_LIST: CountryOption[] = getCountryDataList()
+  .filter((c) => Array.isArray(c.phone) && c.phone.length > 0)
+  .map((c) => {
+    const code = c.iso2.toUpperCase()
+    const hint = PHONE_LENGTH_HINTS[code]
+    return {
+      code,
+      name: c.name,
+      dialCode: `+${c.phone[0]}`,
+      minLength: hint?.min ?? 6,
+      maxLength: hint?.max ?? 12,
+    }
+  })
+  .sort((a, b) => a.name.localeCompare(b.name))
+
+function safeFlagEmoji(code: string): string {
+  try {
+    return getEmojiFlag(code.toUpperCase() as TCountryCode) || '🌍'
+  } catch {
+    return '🌍'
+  }
+}
+
+function splitPhoneNumber(
+  raw: string | null | undefined,
+  countries: CountryOption[],
+): { countryCode: string; national: string } {
+  const cleaned = (raw || '').trim().replace(/[\s\-().]/g, '')
+  if (!cleaned) {
+    return { countryCode: 'NG', national: '' }
+  }
+  if (cleaned.startsWith('+')) {
+    const byDialLength = [...countries].sort(
+      (a, b) => b.dialCode.length - a.dialCode.length,
+    )
+    const match = byDialLength.find((c) => cleaned.startsWith(c.dialCode))
+    if (match) {
+      return {
+        countryCode: match.code,
+        national: cleaned.slice(match.dialCode.length).replace(/\D/g, ''),
+      }
+    }
+  }
+  return {
+    countryCode: 'NG',
+    national: cleaned.replace(/\D/g, ''),
+  }
+}
 
 function formatDisplayDob(iso?: string | null): string {
   if (!iso) return 'Not set'
@@ -30,37 +101,79 @@ export default function SettingsPage() {
   const fetchDashboardData = useDashboardStore((state) => state.fetchDashboardData)
 
   // Profile & KYC state
+  const [countriesList, setCountriesList] = useState<CountryOption[]>(FALLBACK_COUNTRY_LIST)
   const [editingSection, setEditingSection] = useState<'personal' | 'address' | 'contact' | null>(null)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [residentialAddress, setResidentialAddress] = useState('')
   const [countryOfResidence, setCountryOfResidence] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('')
+  const [countrySearch, setCountrySearch] = useState('')
+  const [countryDropdownOpen, setCountryDropdownOpen] = useState(false)
+  const [phoneCountryCode, setPhoneCountryCode] = useState('NG')
+  const [phoneNational, setPhoneNational] = useState('')
+  const [copiedSupport, setCopiedSupport] = useState<'email' | 'phone' | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
 
-  const syncProfileForm = (u: ApiUser) => {
+  const syncProfileForm = (u: ApiUser, countries = countriesList) => {
     setFirstName(u.first_name || '')
     setLastName(u.last_name || '')
     setDateOfBirth(u.date_of_birth || '')
     setResidentialAddress(u.residential_address || '')
     setCountryOfResidence(u.country_of_residence || '')
-    setPhoneNumber(u.phone_number || '')
+    setCountrySearch('')
+    setCountryDropdownOpen(false)
+    const split = splitPhoneNumber(u.phone_number, countries)
+    setPhoneCountryCode(split.countryCode)
+    setPhoneNational(split.national)
   }
 
   useEffect(() => {
+    let active = true
+    api
+      .getCountries()
+      .then((res) => {
+        if (active && Array.isArray(res?.countries) && res.countries.length > 0) {
+          setCountriesList(res.countries)
+        }
+      })
+      .catch(() => {})
+
     api
       .getMe()
       .then((res) => {
-        if (res?.user) {
+        if (active && res?.user) {
           setProfile(res.user)
           syncProfileForm(res.user)
         }
       })
       .catch(() => {})
+
+    return () => {
+      active = false
+    }
   }, [])
+
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase()
+    if (!q) return countriesList
+    return countriesList.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q) ||
+        c.dialCode.includes(q),
+    )
+  }, [countriesList, countrySearch])
+
+  const selectedPhoneCountry = useMemo(
+    () =>
+      countriesList.find((c) => c.code === phoneCountryCode) ||
+      countriesList.find((c) => c.code === 'NG') ||
+      countriesList[0],
+    [countriesList, phoneCountryCode],
+  )
 
   const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || profile?.email?.split('@')[0] || 'Pedxo User'
   const initials = (() => {
@@ -85,16 +198,65 @@ export default function SettingsPage() {
     e.preventDefault()
     setProfileError(null)
     setProfileSuccess(null)
-    setSavingProfile(true)
-    try {
-      const res = await api.updateProfile({
+
+    let payload: Parameters<typeof api.updateProfile>[0] = {}
+
+    if (editingSection === 'personal') {
+      payload = {
         first_name: firstName.trim() || undefined,
         last_name: lastName.trim() || undefined,
         date_of_birth: dateOfBirth.trim(),
-        residential_address: residentialAddress.trim(),
-        country_of_residence: countryOfResidence.trim(),
-        phone_number: phoneNumber.trim(),
-      })
+      }
+    } else if (editingSection === 'address') {
+      const cleanAddress = residentialAddress.trim()
+      const cleanCountry = countryOfResidence.trim()
+      if (cleanAddress.length < 5) {
+        setProfileError('Please enter a valid residential address (at least 5 characters).')
+        return
+      }
+      const matchedCountry = countriesList.find(
+        (c) => c.name.toLowerCase() === cleanCountry.toLowerCase(),
+      )
+      if (!matchedCountry) {
+        setProfileError('Please select a valid country of residence from the list.')
+        return
+      }
+      payload = {
+        residential_address: cleanAddress,
+        country_of_residence: matchedCountry.name,
+      }
+    } else if (editingSection === 'contact') {
+      const rawDigits = phoneNational.replace(/\D/g, '')
+      if (!rawDigits) {
+        setProfileError('Please enter your phone number.')
+        return
+      }
+      const minLen = selectedPhoneCountry?.minLength ?? 6
+      const maxLen = selectedPhoneCountry?.maxLength ?? 12
+      const normalizedNational =
+        rawDigits.startsWith('0') && rawDigits.length > minLen
+          ? rawDigits.slice(1)
+          : rawDigits
+      if (normalizedNational.length < minLen || normalizedNational.length > maxLen) {
+        const expected = minLen === maxLen ? `${minLen}` : `${minLen}-${maxLen}`
+        setProfileError(
+          `Invalid phone number for ${selectedPhoneCountry?.name || 'selected country'} (${selectedPhoneCountry?.dialCode || ''}). Enter ${expected} digits.`,
+        )
+        return
+      }
+      const fullE164 = `${selectedPhoneCountry?.dialCode || '+234'}${normalizedNational}`
+      if (!/^\+[1-9]\d{6,14}$/.test(fullE164)) {
+        setProfileError('Please enter a valid international phone number.')
+        return
+      }
+      payload = {
+        phone_number: fullE164,
+      }
+    }
+
+    setSavingProfile(true)
+    try {
+      const res = await api.updateProfile(payload)
       if (res?.user) {
         setProfile(res.user)
         syncProfileForm(res.user)
@@ -110,6 +272,16 @@ export default function SettingsPage() {
       setProfileError(err instanceof Error ? err.message : 'Failed to save profile details.')
     } finally {
       setSavingProfile(false)
+    }
+  }
+
+  const handleCopySupport = async (type: 'email' | 'phone', value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedSupport(type)
+      setTimeout(() => setCopiedSupport((prev) => (prev === type ? null : prev)), 2000)
+    } catch {
+      // Clipboard API unavailable
     }
   }
 
@@ -508,23 +680,78 @@ export default function SettingsPage() {
                   <label className="block font-semibold text-[#080C09] mb-1">Address</label>
                   <input
                     type="text"
-                    placeholder="e.g. 123 Main Street, Lekki"
+                    minLength={5}
+                    placeholder="e.g. 123 Main Street, Lekki, Lagos"
                     value={residentialAddress}
                     onChange={(e) => setResidentialAddress(e.target.value)}
                     className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
                   />
+                  <p className="mt-1 text-[11px] text-[#8A8F8A]">
+                    Enter your full street address (at least 5 characters).
+                  </p>
                 </div>
-                <div>
+                <div className="relative max-w-sm">
                   <label className="block font-semibold text-[#080C09] mb-1">
                     Country of residence
                   </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Nigeria"
-                    value={countryOfResidence}
-                    onChange={(e) => setCountryOfResidence(e.target.value)}
-                    className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setCountryDropdownOpen((open) => !open)}
+                    className="flex w-full items-center justify-between rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-left text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
+                  >
+                    <span className="truncate font-medium">
+                      {(() => {
+                        const selected = countriesList.find(
+                          (c) => c.name.toLowerCase() === countryOfResidence.trim().toLowerCase(),
+                        )
+                        return selected
+                          ? `${safeFlagEmoji(selected.code)} ${selected.name}`
+                          : 'Select country of residence'
+                      })()}
+                    </span>
+                    <ChevronDown size={15} className="text-[#8A8F8A] shrink-0" />
+                  </button>
+
+                  {countryDropdownOpen && (
+                    <div className="absolute left-0 right-0 z-20 mt-1.5 rounded-2xl border border-[#E2E6E2] bg-white shadow-lg overflow-hidden">
+                      <div className="flex items-center gap-2 border-b border-[#F0F2F0] px-3 py-2">
+                        <Search size={14} className="text-[#8A8F8A] shrink-0" />
+                        <input
+                          type="text"
+                          value={countrySearch}
+                          onChange={(e) => setCountrySearch(e.target.value)}
+                          placeholder="Search country..."
+                          className="w-full bg-transparent text-xs text-[#080C09] outline-none"
+                          autoFocus
+                        />
+                      </div>
+                      <div className="max-h-52 overflow-y-auto py-1">
+                        {filteredCountries.length === 0 ? (
+                          <p className="px-3 py-2 text-[11px] text-[#8A8F8A]">No matching country</p>
+                        ) : (
+                          filteredCountries.map((country) => (
+                            <button
+                              key={country.code}
+                              type="button"
+                              onClick={() => {
+                                setCountryOfResidence(country.name)
+                                setCountryDropdownOpen(false)
+                                setCountrySearch('')
+                              }}
+                              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-[#FAFBF9] ${
+                                countryOfResidence.toLowerCase() === country.name.toLowerCase()
+                                  ? 'bg-[#E8F7ED] font-semibold text-[#1CA045]'
+                                  : 'text-[#080C09]'
+                              }`}
+                            >
+                              <span>{safeFlagEmoji(country.code)}</span>
+                              <span className="truncate">{country.name}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 pt-1">
                   <button
@@ -598,13 +825,42 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <label className="block font-semibold text-[#080C09] mb-1">Phone number</label>
-                  <input
-                    type="tel"
-                    placeholder="e.g. +2348026234068"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
-                  />
+                  <div className="flex flex-col sm:flex-row gap-2 max-w-md">
+                    <select
+                      aria-label="Country calling code"
+                      value={phoneCountryCode}
+                      onChange={(e) => setPhoneCountryCode(e.target.value)}
+                      className="sm:w-44 rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-3 py-2.5 text-xs font-semibold text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
+                    >
+                      {countriesList.map((country) => (
+                        <option key={country.code} value={country.code}>
+                          {safeFlagEmoji(country.code)} {country.code} ({country.dialCode})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={(selectedPhoneCountry?.maxLength ?? 12) + 1}
+                      placeholder={
+                        phoneCountryCode === 'NG' ? '8026234068' : 'Enter phone digits'
+                      }
+                      value={phoneNational}
+                      onChange={(e) =>
+                        setPhoneNational(e.target.value.replace(/\D/g, ''))
+                      }
+                      className="flex-1 rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-[#080C09] outline-none focus:border-[#1CA045] focus:bg-white"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#8A8F8A]">
+                    {selectedPhoneCountry
+                      ? `Expected ${
+                          selectedPhoneCountry.minLength === selectedPhoneCountry.maxLength
+                            ? selectedPhoneCountry.minLength
+                            : `${selectedPhoneCountry.minLength}-${selectedPhoneCountry.maxLength}`
+                        } digits for ${selectedPhoneCountry.name} (${selectedPhoneCountry.dialCode}).`
+                      : 'Select your country code and enter digits only.'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 pt-1">
                   <button
@@ -645,24 +901,105 @@ export default function SettingsPage() {
       )}
 
       {activeTab === 'preferences' && (
-        <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F] space-y-6">
-          <div>
-            <h3 className="text-base font-bold text-[#080C09] mb-1">Default Payment Wallet</h3>
-            <p className="text-xs text-[#6E736E] mb-4">
-              Select your primary wallet for your dashboard balance, FX converter, and one-click checkout quotes.
-            </p>
-            <select
-              value={selectedCurrency}
-              onChange={(e) => setSelectedCurrency(e.target.value as any)}
-              className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-semibold text-[#080C09] outline-none"
-            >
-              <option value="NGN">🇳🇬 Nigerian Naira (NGN)</option>
-              <option value="USD">🇺🇸 US Dollar (USD)</option>
-              <option value="GBP">🇬🇧 British Pound (GBP)</option>
-              <option value="EUR">🇪🇺 Euro (EUR)</option>
-              <option value="USDT">🪙 Tether (USDT)</option>
-              <option value="USDC">🪙 USD Coin (USDC)</option>
-            </select>
+        <div className="space-y-5">
+          <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F] space-y-6">
+            <div>
+              <h3 className="text-base font-bold text-[#080C09] mb-1">Default Payment Wallet</h3>
+              <p className="text-xs text-[#6E736E] mb-4">
+                Select your primary wallet for your dashboard balance, FX converter, and one-click checkout quotes.
+              </p>
+              <select
+                value={selectedCurrency}
+                onChange={(e) => setSelectedCurrency(e.target.value as any)}
+                className="w-full max-w-xs rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-semibold text-[#080C09] outline-none"
+              >
+                <option value="NGN">🇳🇬 Nigerian Naira (NGN)</option>
+                <option value="USD">🇺🇸 US Dollar (USD)</option>
+                <option value="GBP">🇬🇧 British Pound (GBP)</option>
+                <option value="EUR">🇪🇺 Euro (EUR)</option>
+                <option value="USDT">🪙 Tether (USDT)</option>
+                <option value="USDC">🪙 USD Coin (USDC)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-[#E2E6E2] bg-white p-6 md:p-8 shadow-[0px_8px_24px_-8px_#080C091F] space-y-4">
+            <div>
+              <h3 className="text-base font-bold text-[#080C09] mb-1">Customer Support</h3>
+              <p className="text-xs text-[#6E736E]">
+                Need help with your wallet, transfers, or verification? Reach out to PedxoPay support anytime.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F7ED] text-[#1CA045]">
+                    <Mail size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[#8A8F8A]">Support Email</span>
+                    <a
+                      href="mailto:developer@pedxo.com"
+                      className="mt-0.5 block truncate font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
+                    >
+                      developer@pedxo.com
+                    </a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopySupport('email', 'developer@pedxo.com')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E6E2] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#080C09] hover:bg-[#FAFBF9] shrink-0"
+                >
+                  {copiedSupport === 'email' ? (
+                    <>
+                      <Check size={12} className="text-[#1CA045]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} className="text-[#6E736E]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F7ED] text-[#1CA045]">
+                    <Phone size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[#8A8F8A]">Contact Phone</span>
+                    <a
+                      href="tel:+2349035364620"
+                      className="mt-0.5 block truncate font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
+                    >
+                      +2349035364620
+                    </a>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopySupport('phone', '+2349035364620')}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E2E6E2] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#080C09] hover:bg-[#FAFBF9] shrink-0"
+                >
+                  {copiedSupport === 'phone' ? (
+                    <>
+                      <Check size={12} className="text-[#1CA045]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} className="text-[#6E736E]" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
