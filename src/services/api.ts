@@ -9,6 +9,14 @@ import {
 const API_BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "";
 
+export interface CountryOption {
+  code: string;
+  name: string;
+  dialCode: string;
+  minLength?: number;
+  maxLength?: number;
+}
+
 export interface ApiError extends Error {
   data?: {
     message?: string | string[];
@@ -406,6 +414,8 @@ class ApiService {
     destination_type: "bank" | "crypto";
     destination_account: string;
     bank_name?: string;
+    bank_code?: string;
+    account_name?: string;
     crypto_network?: string;
     narration?: string;
     pin?: string;
@@ -414,6 +424,23 @@ class ApiService {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }
+
+  async getNigerianBanks(): Promise<{ banks: NigerianBank[] }> {
+    return this.request<{ banks: NigerianBank[] }>("/sexyyo/transaction/banks/ng");
+  }
+
+  async resolveNigerianBankAccount(
+    accountNumber: string,
+    bankCode: string
+  ): Promise<NigerianBankResolveResponse> {
+    const params = new URLSearchParams({
+      account_number: accountNumber,
+      bank_code: bankCode,
+    });
+    return this.request<NigerianBankResolveResponse>(
+      `/sexyyo/transaction/banks/ng/resolve?${params.toString()}`
+    );
   }
 
   async lookupRecipient(query: string, currency: string): Promise<any> {
@@ -528,6 +555,12 @@ class ApiService {
     );
   }
 
+  async getCountries(): Promise<{ countries: CountryOption[] }> {
+    return this.request<{ countries: CountryOption[] }>(
+      "/sexyyo/auth/countries"
+    );
+  }
+
   async updateProfile(payload: {
     first_name?: string;
     last_name?: string;
@@ -569,6 +602,23 @@ class ApiService {
       body: JSON.stringify(payload),
     });
   }
+}
+
+export interface NigerianBank {
+  name: string;
+  code: string;
+  slug: string;
+}
+
+export interface NigerianBankResolveResponse {
+  resolved: boolean;
+  account_number: string;
+  account_name?: string;
+  bank_code: string;
+  bank_name?: string;
+  provider?: string;
+  requires_manual_name?: boolean;
+  message?: string;
 }
 
 export type FxCurrency = "USD" | "NGN" | "GBP" | "EUR" | "USDT" | "USDC";

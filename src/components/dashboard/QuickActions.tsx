@@ -31,17 +31,17 @@ const actions: QuickAction[] = [
     description: 'Swap currencies',
     icon: 'convert',
   },
+  {
+    id: 'withdraw',
+    title: 'Withdraw',
+    description: 'To your bank',
+    icon: 'withdraw',
+  },
 //   {
 //     id: 'bills',
 //     title: 'Pay Bills',
 //     description: 'Utilities & Pedxo',
 //     icon: 'bills',
-//   },
-//   {
-//     id: 'withdraw',
-//     title: 'Withdraw',
-//     description: 'To your bank',
-//     icon: 'withdraw',
 //   },
 ]
 

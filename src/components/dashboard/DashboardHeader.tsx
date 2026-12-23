@@ -108,42 +108,6 @@ function DashboardHeader({
             <DashboardSearch />
           </div>
 
-          <button
-            type="button"
-            className="
-              flex
-              md:h-10
-              md:w-10
-              h-8
-              w-8
-              items-center
-              justify-center
-              rounded-full
-              border
-              border-[#E2E6E2]
-              bg-white
-            "
-            aria-label="Notifications"
-          >
-            <DashboardIcon
-              name="bell"
-              size={17}
-              color="#080C09"
-            />
-
-            <span
-              className="
-                absolute
-                ml-3
-                mt-[-13px]
-                h-1.5
-                w-1.5
-                rounded-full
-                bg-[#1CA045]
-              "
-            />
-          </button>
-
           <div
             className="
               flex
