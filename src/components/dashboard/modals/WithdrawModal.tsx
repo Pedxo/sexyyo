@@ -9,7 +9,6 @@ import {
   Coins,
   Clock,
   ChevronDown,
-  Loader2,
   Search,
 } from 'lucide-react'
 import { api, type ApiAccount, type NigerianBank } from '../../../services/api'
@@ -65,10 +64,6 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
 
   const [accountNumber, setAccountNumber] = useState('')
   const [accountName, setAccountName] = useState('')
-  const [resolvingName, setResolvingName] = useState(false)
-  const [nameVerified, setNameVerified] = useState(false)
-  const [requiresManualName, setRequiresManualName] = useState(false)
-  const [resolveError, setResolveError] = useState<string | null>(null)
 
   const [cryptoNetwork, setCryptoNetwork] = useState('solana')
   const [cryptoAddress, setCryptoAddress] = useState('')
@@ -92,9 +87,6 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
     setCurrency(selectedDashboardCurrency || 'NGN')
     setStep('FORM')
     setError(null)
-    setResolveError(null)
-    setNameVerified(false)
-    setRequiresManualName(false)
     setAccountName('')
     setAccountNumber('')
     setAmount('')
@@ -142,61 +134,6 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
       setBankCode('')
     }
   }, [method, currency, nigerianBanks, bankCode])
-
-  // Auto-resolve Nigerian bank account holder name when 10 digits + bank selected
-  useEffect(() => {
-    if (!isOpen || method !== 'bank' || currency !== 'NGN') {
-      setResolvingName(false)
-      return
-    }
-    const cleanAcct = accountNumber.trim()
-    if (!/^\d{10}$/.test(cleanAcct) || !bankCode) {
-      setResolvingName(false)
-      setNameVerified(false)
-      setRequiresManualName(false)
-      setResolveError(null)
-      setAccountName('')
-      return
-    }
-
-    let cancelled = false
-    setResolvingName(true)
-    setResolveError(null)
-    setNameVerified(false)
-    setRequiresManualName(false)
-
-    api.resolveNigerianBankAccount(cleanAcct, bankCode)
-      .then((res) => {
-        if (cancelled) return
-        if (res.resolved && res.account_name) {
-          setAccountName(res.account_name)
-          setNameVerified(true)
-          setRequiresManualName(false)
-          setResolveError(null)
-        } else {
-          setAccountName('')
-          setNameVerified(false)
-          setRequiresManualName(Boolean(res.requires_manual_name))
-        }
-      })
-      .catch((err: any) => {
-        if (cancelled) return
-        setAccountName('')
-        setNameVerified(false)
-        setRequiresManualName(false)
-        setResolveError(
-          err?.message ||
-            'Could not verify this account number with the selected bank.',
-        )
-      })
-      .finally(() => {
-        if (!cancelled) setResolvingName(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [isOpen, method, currency, accountNumber, bankCode])
 
   const filteredNgBanks = useMemo(() => {
     const q = bankSearch.trim().toLowerCase()
@@ -261,16 +198,8 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
           setError('Please enter a valid 10-digit Nigerian account number.')
           return
         }
-        if (resolvingName) {
-          setError('Please wait while we verify your bank account name.')
-          return
-        }
-        if (resolveError) {
-          setError(resolveError)
-          return
-        }
         if (!accountName.trim()) {
-          setError('Account holder name is required before continuing.')
+          setError('Please enter the account holder name.')
           return
         }
       } else if (!accountNumber.trim()) {
@@ -341,9 +270,6 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
     setAmount('')
     setAccountNumber('')
     setAccountName('')
-    setNameVerified(false)
-    setRequiresManualName(false)
-    setResolveError(null)
     setCryptoAddress('')
     setPinDigits(['', '', '', '', '', ''])
     setError(null)
@@ -667,51 +593,20 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                     )}
                   </div>
 
-                  {/* Account Name Verification Status */}
-                  {resolvingName && (
-                    <div className="flex items-center gap-2 rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-3.5 py-2.5 text-xs text-[#6E736E]">
-                      <Loader2 size={14} className="animate-spin text-[#1CA045]" />
-                      <span>Verifying bank account name...</span>
-                    </div>
-                  )}
-
-                  {!resolvingName && nameVerified && accountName && (
-                    <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3.5 py-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-[#15803D]">
-                          Account Holder Name
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#15803D] border border-[#86EFAC]">
-                          <CheckCircle2 size={11} />
-                          <span>Verified</span>
-                        </span>
-                      </div>
-                      <p className="mt-1 font-bold text-[#080C09]">{accountName}</p>
-                    </div>
-                  )}
-
-                  {!resolvingName && resolveError && (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-center gap-2">
-                      <AlertCircle size={14} className="shrink-0 text-rose-600" />
-                      <span>{resolveError}</span>
-                    </div>
-                  )}
-
-                  {!resolvingName && requiresManualName && (
-                    <div>
-                      <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                        Account Holder Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter exact bank account name"
-                        value={accountName}
-                        onChange={(e) => setAccountName(e.target.value)}
-                        className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
-                      />
-                    </div>
-                  )}
+                  {/* Manual Account Holder Name */}
+                  <div>
+                    <label className="block text-xs font-semibold text-[#080C09] mb-1">
+                      Account Holder Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Enter exact bank account name"
+                      value={accountName}
+                      onChange={(e) => setAccountName(e.target.value)}
+                      className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
+                    />
+                  </div>
                 </>
               ) : method === 'bank' ? (
                 <>
@@ -843,7 +738,6 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
 
               <button
                 type="submit"
-                disabled={resolvingName}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#1CA045] py-3.5 text-xs font-semibold text-white shadow-md hover:bg-[#005F21] active:scale-[0.99] disabled:opacity-50 transition"
               >
                 <span>Continue to Authorisation</span>
