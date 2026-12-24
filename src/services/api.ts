@@ -5,6 +5,7 @@ import {
   saveCheckoutResume,
   withCheckoutNext,
 } from "../routes/checkoutResume.ts";
+import { warmHangautServer } from "../utils/warmup";
 
 const API_BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "";
@@ -258,6 +259,7 @@ class ApiService {
     email: string;
     password: string;
   }): Promise<AuthResponse> {
+    warmHangautServer(true);
     const res = await this.request<AuthResponse>("/sexyyo/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -269,6 +271,7 @@ class ApiService {
   }
 
   async getMe(): Promise<{ user: ApiUser; accounts: ApiAccount[] }> {
+    warmHangautServer();
     return this.request<{ user: ApiUser; accounts: ApiAccount[] }>(
       "/sexyyo/auth/me"
     );

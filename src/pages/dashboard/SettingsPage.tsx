@@ -932,7 +932,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F7ED] text-[#1CA045]">
                     <Mail size={16} />
@@ -941,7 +941,7 @@ export default function SettingsPage() {
                     <span className="block text-[#8A8F8A]">Support Email</span>
                     <a
                       href="mailto:developer@pedxo.com"
-                      className="mt-0.5 block truncate font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
+                      className="mt-0.5 block break-all font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
                     >
                       developer@pedxo.com
                     </a>
@@ -966,7 +966,7 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F7ED] text-[#1CA045]">
                     <Phone size={16} />
@@ -975,7 +975,7 @@ export default function SettingsPage() {
                     <span className="block text-[#8A8F8A]">Contact Phone</span>
                     <a
                       href="tel:+2349035364620"
-                      className="mt-0.5 block truncate font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
+                      className="mt-0.5 block break-all font-semibold text-[#080C09] hover:text-[#1CA045] hover:underline"
                     >
                       +2349035364620
                     </a>
