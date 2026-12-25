@@ -20,6 +20,72 @@ interface WithdrawModalProps {
   onSuccess?: () => void
 }
 
+const DEFAULT_NIGERIAN_BANKS: NigerianBank[] = [
+  { name: '9mobile 9Payment Service Bank', code: '120001', slug: '9psb' },
+  { name: 'Access Bank', code: '044', slug: 'access-bank' },
+  { name: 'Access Bank (Diamond)', code: '063', slug: 'access-bank-diamond' },
+  { name: 'ALAT by WEMA', code: '035A', slug: 'alat-by-wema' },
+  { name: 'Carbon', code: '565', slug: 'carbon' },
+  { name: 'Citibank Nigeria', code: '023', slug: 'citibank-nigeria' },
+  { name: 'Ecobank Nigeria', code: '050', slug: 'ecobank-nigeria' },
+  { name: 'Eyowo', code: '50126', slug: 'eyowo' },
+  { name: 'FairMoney Microfinance Bank', code: '51318', slug: 'fairmoney-mfb' },
+  { name: 'Fidelity Bank', code: '070', slug: 'fidelity-bank' },
+  { name: 'First Bank of Nigeria', code: '011', slug: 'first-bank-of-nigeria' },
+  { name: 'First City Monument Bank (FCMB)', code: '214', slug: 'fcmb' },
+  { name: 'Globus Bank', code: '00103', slug: 'globus-bank' },
+  { name: 'Guaranty Trust Bank (GTBank)', code: '058', slug: 'guaranty-trust-bank' },
+  { name: 'Heritage Bank', code: '030', slug: 'heritage-bank' },
+  { name: 'HopePSB', code: '120002', slug: 'hope-psb' },
+  { name: 'Jaiz Bank', code: '301', slug: 'jaiz-bank' },
+  { name: 'Keystone Bank', code: '082', slug: 'keystone-bank' },
+  { name: 'Kuda Bank', code: '50211', slug: 'kuda-bank' },
+  { name: 'Lotus Bank', code: '303', slug: 'lotus-bank' },
+  { name: 'Mint Microfinance Bank', code: '50304', slug: 'mint-mfb' },
+  { name: 'MoMo Payment Service Bank', code: '120003', slug: 'momo-psb' },
+  { name: 'Moniepoint Microfinance Bank', code: '50515', slug: 'moniepoint-mfb' },
+  { name: 'OPay Digital Services (OPay)', code: '999992', slug: 'paycom' },
+  { name: 'Optimus Bank', code: '107', slug: 'optimus-bank' },
+  { name: 'PalmPay', code: '999991', slug: 'palmpay' },
+  { name: 'Parallex Bank', code: '104', slug: 'parallex-bank' },
+  { name: 'Polaris Bank', code: '076', slug: 'polaris-bank' },
+  { name: 'PremiumTrust Bank', code: '105', slug: 'premiumtrust-bank' },
+  { name: 'Providus Bank', code: '101', slug: 'providus-bank' },
+  { name: 'Rubies Microfinance Bank', code: '125', slug: 'rubies-mfb' },
+  { name: 'Signature Bank', code: '106', slug: 'signature-bank' },
+  { name: 'Sparkle Microfinance Bank', code: '51310', slug: 'sparkle-mfb' },
+  { name: 'Stanbic IBTC Bank', code: '221', slug: 'stanbic-ibtc-bank' },
+  { name: 'Standard Chartered Bank', code: '068', slug: 'standard-chartered-bank' },
+  { name: 'Sterling Bank', code: '232', slug: 'sterling-bank' },
+  { name: 'SunTrust Bank', code: '100', slug: 'suntrust-bank' },
+  { name: 'TAJ Bank', code: '302', slug: 'taj-bank' },
+  { name: 'Titan Trust Bank', code: '102', slug: 'titan-trust-bank' },
+  { name: 'Union Bank of Nigeria', code: '032', slug: 'union-bank-of-nigeria' },
+  { name: 'United Bank For Africa (UBA)', code: '033', slug: 'united-bank-for-africa' },
+  { name: 'Unity Bank', code: '215', slug: 'unity-bank' },
+  { name: 'VFD Microfinance Bank', code: '566', slug: 'vfd' },
+  { name: 'Wema Bank', code: '035', slug: 'wema-bank' },
+  { name: 'Zenith Bank', code: '057', slug: 'zenith-bank' },
+]
+
+function mergeNigerianBanks(liveBanks: NigerianBank[]): NigerianBank[] {
+  const byKey = new Map<string, NigerianBank>()
+  for (const bank of [...liveBanks, ...DEFAULT_NIGERIAN_BANKS]) {
+    const code = String(bank.code || '').trim()
+    const name = String(bank.name || '').trim()
+    if (!name) continue
+    const key = code || name.toLowerCase()
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        name,
+        code,
+        slug: String(bank.slug || '').trim(),
+      })
+    }
+  }
+  return Array.from(byKey.values()).sort((a, b) => a.name.localeCompare(b.name))
+}
+
 const BANKS_BY_CURRENCY: Record<string, string[]> = {
   USD: [
     'Lead Bank (ACH / Fedwire)',
@@ -58,7 +124,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
   const [currency, setCurrency] = useState('NGN')
   const [bankName, setBankName] = useState('')
   const [bankCode, setBankCode] = useState('')
-  const [nigerianBanks, setNigerianBanks] = useState<NigerianBank[]>([])
+  const [nigerianBanks, setNigerianBanks] = useState<NigerianBank[]>(DEFAULT_NIGERIAN_BANKS)
   const [bankSearch, setBankSearch] = useState('')
   const [bankDropdownOpen, setBankDropdownOpen] = useState(false)
 
@@ -103,7 +169,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
     api.getNigerianBanks()
       .then((res) => {
         if (Array.isArray(res?.banks) && res.banks.length > 0) {
-          setNigerianBanks(res.banks)
+          setNigerianBanks(mergeNigerianBanks(res.banks))
         }
       })
       .catch(() => {})
@@ -555,7 +621,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                           <input
                             type="text"
                             autoFocus
-                            placeholder="Search bank (e.g. GTBank, OPay, Moniepoint)..."
+                            placeholder={`Search ${nigerianBanks.length} Nigerian banks (e.g. UBA, Fidelity, OPay)...`}
                             value={bankSearch}
                             onChange={(e) => setBankSearch(e.target.value)}
                             className="w-full text-xs text-[#080C09] outline-none"
