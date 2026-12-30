@@ -504,7 +504,7 @@ function CreateAccountPage({
                 onChange={(event) =>
                   setEmail(event.target.value)
                 }
-                placeholder="you@company.com"
+                placeholder="Enter your email address"
                 helperText="We'll send a verification code."
               />
 
@@ -871,7 +871,7 @@ function CreateAccountPage({
             onChange={(event) =>
               setEmail(event.target.value)
             }
-            placeholder="you@company.com"
+            placeholder="Enter your email address"
             helperText="We'll send a verification code."
             className="text-[11px]"
           />

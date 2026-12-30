@@ -17,6 +17,8 @@ import { useDashboardStore } from '../../../store/dashboard.store'
 import { api } from '../../../services/api'
 import usdtBep20Qr from '../../../assets/images/usdt-bep20-qr.png'
 import usdtTrc20Qr from '../../../assets/images/usdt-trc20-qr.png'
+import usdcBep20Qr from '../../../assets/images/usdc-bep20-qr.png'
+import usdcSolanaQr from '../../../assets/images/usdc-solana-qr.png'
 
 interface DepositModalProps {
   isOpen: boolean
@@ -61,6 +63,7 @@ const CRYPTO_NETWORKS: Record<string, NetworkOption[]> = {
       address: '0xE2705e201A70C1f2aa1F655591d5E210898b2748',
       confirmations: 'Network default',
       minDeposit: 'None',
+      qrImage: usdcBep20Qr,
     },
     {
       id: 'solana',
@@ -69,6 +72,7 @@ const CRYPTO_NETWORKS: Record<string, NetworkOption[]> = {
       address: '4KB2srmHu2neAA6QxvAjb5wbHdU5NAVUo2VfuAB8gn4d',
       confirmations: 'Network default',
       minDeposit: 'None',
+      qrImage: usdcSolanaQr,
     },
   ],
   USDT: [

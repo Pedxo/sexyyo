@@ -514,7 +514,7 @@ function SignInPage() {
                     <AuthInput
                       label="Email"
                       type="email"
-                      placeholder="you@company.com"
+                      placeholder="Enter your email address"
                       value={email}
                       onChange={(event) => {
                         const value = event.target.value
@@ -919,7 +919,7 @@ function SignInPage() {
                   <AuthInput
                     label="Email"
                     type="email"
-                    placeholder="you@company.com"
+                    placeholder="Enter your email address"
                     value={email}
                     onChange={(event) => {
                       const value = event.target.value
