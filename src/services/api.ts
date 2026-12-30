@@ -419,6 +419,7 @@ class ApiService {
     bank_name?: string;
     bank_code?: string;
     account_name?: string;
+    routing_number?: string;
     crypto_network?: string;
     narration?: string;
     pin?: string;

@@ -88,25 +88,56 @@ function mergeNigerianBanks(liveBanks: NigerianBank[]): NigerianBank[] {
 
 const BANKS_BY_CURRENCY: Record<string, string[]> = {
   USD: [
-    'Lead Bank (ACH / Fedwire)',
     'JPMorgan Chase',
     'Bank of America',
     'Wells Fargo',
     'Citibank',
+    'Capital One',
+    'U.S. Bank',
+    'PNC Bank',
+    'TD Bank',
+    'Truist Bank',
+    'Charles Schwab Bank',
+    'Mercury (Choice Financial / Evolve)',
+    'Relay Financial',
+    'Lead Bank (ACH / Fedwire)',
+    'Wise US',
+    'Payoneer',
   ],
   GBP: [
-    'Barclays Bank (Faster Payments)',
+    'Barclays Bank',
     'HSBC UK',
+    'Lloyds Bank',
     'NatWest',
-    'Revolut UK',
+    'Santander UK',
     'Monzo Bank',
+    'Starling Bank',
+    'Revolut UK',
+    'Halifax',
+    'Royal Bank of Scotland (RBS)',
+    'Nationwide Building Society',
+    'Metro Bank',
+    'TSB Bank',
+    'Wise UK',
+    'Clear Junction Limited',
   ],
   EUR: [
-    'BNP Paribas (SEPA)',
     'Deutsche Bank',
+    'BNP Paribas',
     'Santander',
+    'ING Bank',
     'N26',
+    'Revolut EU',
+    'Wise Europe',
     'Société Générale',
+    'Crédit Agricole',
+    'UniCredit',
+    'Intesa Sanpaolo',
+    'ABN AMRO',
+    'Rabobank',
+    'BBVA',
+    'Commerzbank',
+    'bunq',
   ],
 }
 
@@ -130,6 +161,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
 
   const [accountNumber, setAccountNumber] = useState('')
   const [accountName, setAccountName] = useState('')
+  const [routingNumber, setRoutingNumber] = useState('')
 
   const [cryptoNetwork, setCryptoNetwork] = useState('solana')
   const [cryptoAddress, setCryptoAddress] = useState('')
@@ -155,6 +187,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
     setError(null)
     setAccountName('')
     setAccountNumber('')
+    setRoutingNumber('')
     setAmount('')
     setPinDigits(['', '', '', '', '', ''])
     setBankDropdownOpen(false)
@@ -196,8 +229,8 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
       }
     } else {
       const banks = BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.USD
-      setBankName(banks[0])
       setBankCode('')
+      setBankName((prev) => (prev && banks.includes(prev) ? prev : banks[0]))
     }
   }, [method, currency, nigerianBanks, bankCode])
 
@@ -209,6 +242,17 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
         b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q),
     )
   }, [nigerianBanks, bankSearch])
+
+  const intlBanks = useMemo(
+    () => BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.USD,
+    [currency],
+  )
+
+  const filteredIntlBanks = useMemo(() => {
+    const q = bankSearch.trim().toLowerCase()
+    if (!q) return intlBanks
+    return intlBanks.filter((b) => b.toLowerCase().includes(q))
+  }, [intlBanks, bankSearch])
 
   if (!isOpen) return null
 
@@ -268,9 +312,27 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
           setError('Please enter the account holder name.')
           return
         }
-      } else if (!accountNumber.trim()) {
-        setError('Please enter your destination bank account number.')
-        return
+      } else {
+        if (!bankName.trim()) {
+          setError('Please select or enter your destination bank name.')
+          return
+        }
+        if (accountNumber.trim().length < 6) {
+          setError('Please enter a valid bank account number or IBAN.')
+          return
+        }
+        if ((currency === 'USD' || currency === 'GBP') && !routingNumber.trim()) {
+          setError(
+            currency === 'USD'
+              ? 'Please enter your bank routing number.'
+              : 'Please enter your UK sort code.',
+          )
+          return
+        }
+        if (!accountName.trim()) {
+          setError('Please enter the account holder name.')
+          return
+        }
       }
     } else {
       if (!cryptoAddress.trim()) {
@@ -300,11 +362,15 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
         amount: num,
         destination_type: method,
         destination_account: method === 'bank' ? accountNumber.trim() : cryptoAddress.trim(),
-        bank_name: method === 'bank' ? bankName : undefined,
+        bank_name: method === 'bank' ? bankName.trim() : undefined,
         bank_code: method === 'bank' && bankCode ? bankCode : undefined,
         account_name:
           method === 'bank' && accountName.trim()
             ? accountName.trim()
+            : undefined,
+        routing_number:
+          method === 'bank' && currency !== 'NGN' && routingNumber.trim()
+            ? routingNumber.trim()
             : undefined,
         crypto_network: method === 'crypto' ? cryptoNetwork : undefined,
         narration: `Withdrawal payout to ${method === 'bank' ? bankName : cryptoNetwork}`,
@@ -336,6 +402,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
     setAmount('')
     setAccountNumber('')
     setAccountName('')
+    setRoutingNumber('')
     setCryptoAddress('')
     setPinDigits(['', '', '', '', '', ''])
     setError(null)
@@ -369,7 +436,9 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
               {parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })} {currency}
             </h3>
             <p className="mt-1 text-xs text-[#6E736E]">
-              Your payout request has been submitted and our settlement team has been notified.
+              {method === 'bank'
+                ? 'Your withdrawal is confirmed and will arrive in your bank account within 1 to 2 business days. A confirmation receipt has been sent to your email.'
+                : 'Your payout request has been submitted and our settlement team has been notified.'}
             </p>
 
             <div className="my-6 rounded-2xl border border-[#E2E6E2] bg-[#FAFBF9] p-4 text-xs text-left divide-y divide-[#F0F2F0] space-y-2.5">
@@ -401,7 +470,7 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                 <span className="text-[#8A8F8A]">Estimated Delivery</span>
                 <span className="font-semibold text-[#1CA045] flex items-center gap-1">
                   <Clock size={13} />
-                  <span>5–15 minutes</span>
+                  <span>{method === 'bank' ? '1–2 business days' : '5–15 minutes'}</span>
                 </span>
               </div>
               <div className="flex justify-between py-1">
@@ -676,36 +745,114 @@ export default function WithdrawModal({ isOpen, onClose, onSuccess }: WithdrawMo
                 </>
               ) : method === 'bank' ? (
                 <>
-                  <div>
+                  <div className="relative">
                     <label className="block text-xs font-semibold text-[#080C09] mb-1">
                       Destination Bank
                     </label>
-                    <div className="relative">
-                      <select
-                        value={bankName}
-                        onChange={(e) => setBankName(e.target.value)}
-                        className="w-full appearance-none rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-medium text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
-                      >
-                        {(BANKS_BY_CURRENCY[currency] || BANKS_BY_CURRENCY.USD).map((b) => (
-                          <option key={b} value={b}>
-                            {b}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-3.5 top-3 text-[#8A8F8A] pointer-events-none" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setBankDropdownOpen((o) => !o)}
+                      className="w-full flex items-center justify-between rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2.5 text-xs font-medium text-[#080C09] outline-none transition hover:border-[#1CA045]"
+                    >
+                      <span className="truncate">
+                        {bankName || `Select or type ${currency} bank`}
+                      </span>
+                      <ChevronDown size={14} className="text-[#8A8F8A] shrink-0" />
+                    </button>
+
+                    {bankDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-2xl border border-[#E2E6E2] bg-white shadow-xl overflow-hidden">
+                        <div className="flex items-center gap-2 border-b border-[#F0F2F0] px-3 py-2">
+                          <Search size={13} className="text-[#8A8F8A] shrink-0" />
+                          <input
+                            type="text"
+                            autoFocus
+                            placeholder={`Search or type any ${currency} bank name...`}
+                            value={bankSearch}
+                            onChange={(e) => setBankSearch(e.target.value)}
+                            className="w-full text-xs text-[#080C09] outline-none"
+                          />
+                        </div>
+                        <div className="max-h-48 overflow-y-auto p-1">
+                          {filteredIntlBanks.map((b) => (
+                            <button
+                              key={b}
+                              type="button"
+                              onClick={() => {
+                                setBankName(b)
+                                setBankDropdownOpen(false)
+                                setBankSearch('')
+                                setError(null)
+                              }}
+                              className={`w-full text-left rounded-xl px-3 py-2 text-xs transition ${
+                                bankName === b
+                                  ? 'bg-[#E8F7ED] font-bold text-[#1CA045]'
+                                  : 'text-[#080C09] hover:bg-[#FAFBF9]'
+                              }`}
+                            >
+                              {b}
+                            </button>
+                          ))}
+                          {bankSearch.trim() &&
+                            !intlBanks.some(
+                              (b) => b.toLowerCase() === bankSearch.trim().toLowerCase(),
+                            ) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBankName(bankSearch.trim())
+                                  setBankDropdownOpen(false)
+                                  setBankSearch('')
+                                  setError(null)
+                                }}
+                                className="w-full text-left rounded-xl px-3 py-2 text-xs font-semibold text-[#1CA045] hover:bg-[#E8F7ED]/60 transition"
+                              >
+                                Use &ldquo;{bankSearch.trim()}&rdquo;
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-[#080C09] mb-1">
-                      Account Number / IBAN
+                      {currency === 'EUR' ? 'IBAN' : 'Account Number'}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="Enter account number or IBAN"
+                      placeholder={
+                        currency === 'EUR'
+                          ? 'e.g. DE89370400440532013000'
+                          : 'Enter bank account number'
+                      }
                       value={accountNumber}
                       onChange={(e) => setAccountNumber(e.target.value)}
+                      className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#080C09] mb-1">
+                      {currency === 'USD'
+                        ? 'Routing Number (ACH / Wire)'
+                        : currency === 'GBP'
+                          ? 'Sort Code'
+                          : 'BIC / SWIFT Code (optional)'}
+                    </label>
+                    <input
+                      type="text"
+                      required={currency === 'USD' || currency === 'GBP'}
+                      placeholder={
+                        currency === 'USD'
+                          ? 'e.g. 101019644'
+                          : currency === 'GBP'
+                            ? 'e.g. 04-13-07'
+                            : 'e.g. DEUTDEFF'
+                      }
+                      value={routingNumber}
+                      onChange={(e) => setRoutingNumber(e.target.value)}
                       className="w-full rounded-xl border border-[#E2E6E2] bg-[#FAFBF9] px-4 py-2 text-xs text-[#080C09] outline-none transition focus:border-[#1CA045] focus:bg-white"
                     />
                   </div>

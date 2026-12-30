@@ -396,7 +396,7 @@ function ForgotPasswordPage({
                         setError('')
                       }
                     }}
-                    placeholder="you@company.com"
+                    placeholder="Enter your email address"
                     helperText="We'll send a verification link."
                   />
 
@@ -584,7 +584,7 @@ function ForgotPasswordPage({
                     setError('')
                   }
                 }}
-                placeholder="you@company.com"
+                placeholder="Enter your email address"
                 helperText="We'll send a verification link."
                 className="text-[11px]"
               />
